@@ -1,0 +1,2844 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<meta name="description" content="FriendCircle – Never Miss a Birthday, Event, or Special Moment"/>
+<title>FriendCircle – Smart Reminder</title>
+
+<!-- Fonts -->
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&family=Poppins:wght@300;400;500;600;700&family=Montserrat:wght@400;600;700;800&family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet"/>
+
+<!-- Font Awesome -->
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css"/>
+
+<!-- Firebase SDK -->
+<script type="module">
+  import { initializeApp } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js";
+  import { getAuth, signInWithEmailAndPassword, createUserWithEmailAndPassword, signInWithPopup, GoogleAuthProvider, signOut, onAuthStateChanged, updateProfile } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-auth.js";
+  import { getFirestore, collection, addDoc, getDocs, doc, updateDoc, deleteDoc, query, where, orderBy, serverTimestamp, getDoc, setDoc } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js";
+
+  // ── PASTE YOUR FIREBASE CONFIG HERE ──────────────────────────────────────
+    const firebaseConfig = {
+    apiKey: "AIzaSyDDew880iGDPpx2giFC9RXDV6SN2m99cUk",
+  authDomain: "otp-login-app-2f5d5.firebaseapp.com",
+  projectId: "otp-login-app-2f5d5",
+  storageBucket: "otp-login-app-2f5d5.firebasestorage.app",
+  messagingSenderId: "660933750433",
+  appId: "1:660933750433:web:dacff67b6c6fae6264cae0"
+};
+  // ─────────────────────────────────────────────────────────────────────────
+
+  const app = initializeApp(firebaseConfig);
+  const auth = getAuth(app);
+  const db = getFirestore(app);
+  const googleProvider = new GoogleAuthProvider();
+
+  // Expose to global scope
+  window.__FC = { auth, db, googleProvider,
+    signInWithEmailAndPassword, createUserWithEmailAndPassword,
+    signInWithPopup, signOut, onAuthStateChanged, updateProfile,
+    GoogleAuthProvider,
+    collection, addDoc, getDocs, doc, updateDoc, deleteDoc,
+    query, where, orderBy, serverTimestamp, getDoc, setDoc
+  };
+  window.__FCReady = true;
+  document.dispatchEvent(new Event('fcReady'));
+</script>
+
+<style>
+/* ═══════════════════════════════════════════════
+   DESIGN TOKENS
+═══════════════════════════════════════════════ */
+:root {
+  --royal: #4F46E5;
+  --royal-light: #818CF8;
+  --purple: #7C3AED;
+  --purple-light: #A78BFA;
+  --gold: #F59E0B;
+  --gold-light: #FCD34D;
+  --pink: #EC4899;
+  --teal: #06B6D4;
+
+  --bg: #0B0F1A;
+  --bg2: #111827;
+  --bg3: #1F2937;
+  --surface: rgba(255,255,255,0.04);
+  --surface-hover: rgba(255,255,255,0.08);
+  --border: rgba(255,255,255,0.08);
+  --border-glow: rgba(79,70,229,0.4);
+
+  --text: #F1F5F9;
+  --text-muted: #94A3B8;
+  --text-faint: #475569;
+
+  --radius: 16px;
+  --radius-sm: 10px;
+  --radius-lg: 24px;
+  --radius-xl: 32px;
+
+  --shadow: 0 8px 32px rgba(0,0,0,0.4);
+  --shadow-glow: 0 0 40px rgba(79,70,229,0.25);
+  --shadow-gold: 0 0 30px rgba(245,158,11,0.2);
+
+  --font-display: 'Outfit', sans-serif;
+  --font-body: 'Poppins', sans-serif;
+  --font-ui: 'Inter', sans-serif;
+
+  --grad-primary: linear-gradient(135deg, var(--royal) 0%, var(--purple) 100%);
+  --grad-gold: linear-gradient(135deg, #F59E0B 0%, #EF4444 100%);
+  --grad-teal: linear-gradient(135deg, #06B6D4 0%, #3B82F6 100%);
+  --grad-pink: linear-gradient(135deg, #EC4899 0%, #8B5CF6 100%);
+  --grad-bg: linear-gradient(135deg, #0B0F1A 0%, #111827 50%, #0F172A 100%);
+}
+
+[data-theme="light"] {
+  --bg: #F1F5F9;
+  --bg2: #FFFFFF;
+  --bg3: #E2E8F0;
+  --surface: rgba(0,0,0,0.03);
+  --surface-hover: rgba(0,0,0,0.06);
+  --border: rgba(0,0,0,0.08);
+  --text: #0F172A;
+  --text-muted: #475569;
+  --text-faint: #94A3B8;
+  --shadow: 0 8px 32px rgba(0,0,0,0.12);
+  --grad-bg: linear-gradient(135deg, #EEF2FF 0%, #F1F5F9 50%, #F8FAFF 100%);
+}
+
+/* ═══════════════════════════════════════════════
+   RESET & BASE
+═══════════════════════════════════════════════ */
+*, *::before, *::after { margin:0; padding:0; box-sizing:border-box; }
+html { scroll-behavior: smooth; }
+body {
+  font-family: var(--font-body);
+  background: var(--bg);
+  color: var(--text);
+  min-height: 100vh;
+  overflow-x: hidden;
+  transition: background 0.3s, color 0.3s;
+}
+
+/* ═══════════════════════════════════════════════
+   PARTICLES CANVAS
+═══════════════════════════════════════════════ */
+#particles-canvas {
+  position: fixed; inset: 0; pointer-events: none;
+  z-index: 0; opacity: 0.35;
+}
+
+/* ═══════════════════════════════════════════════
+   ANIMATED GRADIENT BG
+═══════════════════════════════════════════════ */
+.gradient-bg {
+  position: fixed; inset: 0; z-index: 0; pointer-events: none;
+  background: var(--grad-bg);
+}
+.gradient-bg::before {
+  content: '';
+  position: absolute; inset: 0;
+  background:
+    radial-gradient(ellipse 60% 40% at 20% 20%, rgba(79,70,229,0.15) 0%, transparent 60%),
+    radial-gradient(ellipse 50% 60% at 80% 80%, rgba(124,58,237,0.12) 0%, transparent 60%),
+    radial-gradient(ellipse 40% 40% at 50% 50%, rgba(245,158,11,0.05) 0%, transparent 60%);
+  animation: gradientPulse 8s ease-in-out infinite alternate;
+}
+@keyframes gradientPulse {
+  0% { opacity: 0.6; }
+  100% { opacity: 1; }
+}
+
+/* ═══════════════════════════════════════════════
+   LAYOUT
+═══════════════════════════════════════════════ */
+.app-wrapper {
+  position: relative; z-index: 1;
+  display: flex; flex-direction: column; min-height: 100vh;
+}
+
+/* ═══════════════════════════════════════════════
+   AUTH SCREEN
+═══════════════════════════════════════════════ */
+#auth-screen {
+  display: flex; align-items: center; justify-content: center;
+  min-height: 100vh; padding: 24px;
+}
+.auth-card {
+  background: rgba(17,24,39,0.7);
+  backdrop-filter: blur(24px);
+  -webkit-backdrop-filter: blur(24px);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-xl);
+  padding: 48px 40px;
+  width: 100%; max-width: 480px;
+  box-shadow: var(--shadow), var(--shadow-glow);
+  animation: slideUp 0.5s ease;
+}
+[data-theme="light"] .auth-card {
+  background: rgba(255,255,255,0.85);
+}
+.auth-logo {
+  text-align: center; margin-bottom: 32px;
+}
+.auth-logo .logo-icon {
+  width: 72px; height: 72px;
+  background: var(--grad-primary);
+  border-radius: 20px;
+  display: inline-flex; align-items: center; justify-content: center;
+  font-size: 32px; color: #fff;
+  box-shadow: 0 8px 32px rgba(79,70,229,0.4);
+  margin-bottom: 16px;
+  animation: logoFloat 3s ease-in-out infinite;
+}
+@keyframes logoFloat {
+  0%,100% { transform: translateY(0); }
+  50% { transform: translateY(-6px); }
+}
+.auth-logo h1 {
+  font-family: var(--font-display);
+  font-size: 28px; font-weight: 800;
+  background: var(--grad-primary);
+  -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+  background-clip: text;
+}
+.auth-logo p {
+  font-size: 13px; color: var(--text-muted); margin-top: 4px;
+  font-style: italic;
+}
+
+.auth-tabs {
+  display: flex; gap: 4px;
+  background: var(--surface);
+  border-radius: var(--radius-sm);
+  padding: 4px;
+  margin-bottom: 28px;
+}
+.auth-tab {
+  flex: 1; padding: 10px;
+  background: transparent; border: none;
+  border-radius: 8px; color: var(--text-muted);
+  font-family: var(--font-ui); font-size: 14px; font-weight: 500;
+  cursor: pointer; transition: all 0.2s;
+}
+.auth-tab.active {
+  background: var(--grad-primary);
+  color: #fff; box-shadow: 0 4px 12px rgba(79,70,229,0.3);
+}
+
+.form-group {
+  margin-bottom: 16px;
+}
+.form-group label {
+  display: block; font-size: 13px; font-weight: 500;
+  color: var(--text-muted); margin-bottom: 6px;
+}
+.form-group input, .form-group select, .form-group textarea {
+  width: 100%; padding: 12px 16px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  color: var(--text);
+  font-family: var(--font-ui); font-size: 14px;
+  transition: all 0.2s; outline: none;
+}
+.form-group input:focus, .form-group select:focus, .form-group textarea:focus {
+  border-color: var(--royal); box-shadow: 0 0 0 3px rgba(79,70,229,0.15);
+}
+.form-group input::placeholder { color: var(--text-faint); }
+
+.form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+
+/* Photo upload */
+.photo-upload-area {
+  border: 2px dashed var(--border);
+  border-radius: var(--radius-sm);
+  padding: 24px; text-align: center;
+  cursor: pointer; transition: all 0.2s;
+  position: relative; overflow: hidden;
+}
+.photo-upload-area:hover { border-color: var(--royal); background: rgba(79,70,229,0.05); }
+.photo-upload-area input[type="file"] {
+  position: absolute; inset: 0; opacity: 0; cursor: pointer; width: 100%; height: 100%;
+}
+.photo-upload-area .photo-preview {
+  width: 72px; height: 72px; border-radius: 50%;
+  object-fit: cover; margin: 0 auto 8px; display: block;
+  border: 3px solid var(--royal);
+}
+.photo-upload-area i { font-size: 28px; color: var(--text-muted); margin-bottom: 8px; display: block; }
+.photo-upload-area span { font-size: 12px; color: var(--text-muted); }
+
+.btn {
+  display: inline-flex; align-items: center; justify-content: center;
+  gap: 8px; padding: 12px 24px;
+  border: none; border-radius: var(--radius-sm);
+  font-family: var(--font-ui); font-size: 14px; font-weight: 600;
+  cursor: pointer; transition: all 0.2s; text-decoration: none;
+}
+.btn-primary {
+  background: var(--grad-primary);
+  color: #fff; width: 100%;
+  box-shadow: 0 4px 20px rgba(79,70,229,0.35);
+}
+.btn-primary:hover { transform: translateY(-1px); box-shadow: 0 6px 28px rgba(79,70,229,0.5); }
+.btn-primary:active { transform: translateY(0); }
+.btn-google {
+  background: var(--surface); color: var(--text);
+  border: 1px solid var(--border); width: 100%; margin-top: 12px;
+}
+.btn-google:hover { background: var(--surface-hover); }
+.btn-google img { width: 18px; height: 18px; }
+
+.divider {
+  display: flex; align-items: center; gap: 12px;
+  margin: 20px 0; color: var(--text-faint); font-size: 12px;
+}
+.divider::before, .divider::after {
+  content: ''; flex: 1; height: 1px; background: var(--border);
+}
+
+/* ═══════════════════════════════════════════════
+   MAIN APP
+═══════════════════════════════════════════════ */
+#main-app { display: none; flex-direction: column; min-height: 100vh; }
+
+/* TOPBAR */
+.topbar {
+  position: sticky; top: 0; z-index: 100;
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 0 24px;
+  height: 64px;
+  background: rgba(11,15,26,0.7);
+  backdrop-filter: blur(20px);
+  border-bottom: 1px solid var(--border);
+}
+[data-theme="light"] .topbar {
+  background: rgba(255,255,255,0.8);
+}
+.topbar-logo {
+  display: flex; align-items: center; gap: 10px;
+  font-family: var(--font-display); font-weight: 800; font-size: 18px;
+}
+.topbar-logo .logo-mini {
+  width: 36px; height: 36px; border-radius: 10px;
+  background: var(--grad-primary);
+  display: flex; align-items: center; justify-content: center;
+  font-size: 18px; color: #fff;
+}
+.topbar-logo span {
+  background: var(--grad-primary);
+  -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text;
+}
+.topbar-actions {
+  display: flex; align-items: center; gap: 8px;
+}
+.icon-btn {
+  width: 38px; height: 38px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  display: flex; align-items: center; justify-content: center;
+  cursor: pointer; color: var(--text-muted);
+  font-size: 15px; transition: all 0.2s;
+  position: relative;
+}
+.icon-btn:hover { background: var(--surface-hover); color: var(--text); }
+.notif-badge {
+  position: absolute; top: -4px; right: -4px;
+  width: 18px; height: 18px; border-radius: 50%;
+  background: var(--gold); color: #000;
+  font-size: 10px; font-weight: 700;
+  display: flex; align-items: center; justify-content: center;
+  font-family: var(--font-ui);
+}
+.avatar-btn {
+  width: 38px; height: 38px; border-radius: 50%;
+  overflow: hidden; cursor: pointer;
+  border: 2px solid var(--royal);
+}
+.avatar-btn img { width: 100%; height: 100%; object-fit: cover; }
+
+/* NAV (bottom on mobile, left sidebar on desktop) */
+.nav-sidebar {
+  position: fixed; bottom: 0; left: 0; right: 0;
+  z-index: 99;
+  display: flex; align-items: center; justify-content: space-around;
+  padding: 8px 16px 12px;
+  background: rgba(11,15,26,0.85);
+  backdrop-filter: blur(20px);
+  border-top: 1px solid var(--border);
+}
+[data-theme="light"] .nav-sidebar {
+  background: rgba(255,255,255,0.9);
+}
+.nav-item {
+  display: flex; flex-direction: column; align-items: center; gap: 2px;
+  padding: 6px 12px; border-radius: var(--radius-sm);
+  cursor: pointer; transition: all 0.2s;
+  color: var(--text-muted); font-size: 10px;
+  font-family: var(--font-ui); font-weight: 500;
+  border: none; background: none; min-width: 56px;
+}
+.nav-item i { font-size: 18px; transition: all 0.2s; }
+.nav-item.active { color: var(--royal-light); }
+.nav-item.active i { transform: scale(1.15); }
+.nav-item:hover { color: var(--text); }
+
+/* CONTENT */
+.content-area {
+  flex: 1; padding: 24px 20px 100px;
+  max-width: 900px; margin: 0 auto; width: 100%;
+}
+
+.page { display: none; animation: fadeIn 0.35s ease; }
+.page.active { display: block; }
+
+@keyframes fadeIn { from { opacity:0; transform: translateY(12px); } to { opacity:1; transform: translateY(0); } }
+@keyframes slideUp { from { opacity:0; transform: translateY(24px); } to { opacity:1; transform: translateY(0); } }
+@keyframes slideIn { from { opacity:0; transform: translateX(20px); } to { opacity:1; transform: translateX(0); } }
+@keyframes zoomIn { from { opacity:0; transform: scale(0.9); } to { opacity:1; transform: scale(1); } }
+@keyframes bounceIn {
+  0% { opacity:0; transform: scale(0.3); }
+  50% { transform: scale(1.05); }
+  70% { transform: scale(0.95); }
+  100% { opacity:1; transform: scale(1); }
+}
+
+/* ═══════════════════════════════════════════════
+   DASHBOARD
+═══════════════════════════════════════════════ */
+.greeting-section {
+  margin-bottom: 28px;
+}
+.greeting-label {
+  font-size: 13px; color: var(--text-muted); font-weight: 500;
+  text-transform: uppercase; letter-spacing: 1px; margin-bottom: 4px;
+}
+.greeting-name {
+  font-family: var(--font-display);
+  font-size: 28px; font-weight: 800;
+  background: var(--grad-primary);
+  -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text;
+}
+.greeting-sub { font-size: 14px; color: var(--text-muted); margin-top: 4px; }
+
+.stats-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 14px; margin-bottom: 28px;
+}
+.stat-card {
+  background: var(--surface);
+  backdrop-filter: blur(16px);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 20px 18px;
+  position: relative; overflow: hidden;
+  transition: all 0.2s;
+  animation: slideIn 0.4s ease both;
+}
+.stat-card:hover {
+  border-color: var(--border-glow);
+  transform: translateY(-2px);
+  box-shadow: var(--shadow-glow);
+}
+.stat-card::before {
+  content: '';
+  position: absolute; top: 0; left: 0; right: 0; height: 2px;
+}
+.stat-card.blue::before { background: var(--grad-primary); }
+.stat-card.gold::before { background: var(--grad-gold); }
+.stat-card.teal::before { background: var(--grad-teal); }
+.stat-card.pink::before { background: var(--grad-pink); }
+
+.stat-icon {
+  width: 42px; height: 42px; border-radius: 12px;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 18px; margin-bottom: 12px;
+}
+.stat-card.blue .stat-icon { background: rgba(79,70,229,0.15); color: var(--royal-light); }
+.stat-card.gold .stat-icon { background: rgba(245,158,11,0.15); color: var(--gold); }
+.stat-card.teal .stat-icon { background: rgba(6,182,212,0.15); color: var(--teal); }
+.stat-card.pink .stat-icon { background: rgba(236,72,153,0.15); color: var(--pink); }
+
+.stat-value {
+  font-family: var(--font-display); font-size: 32px; font-weight: 800;
+  line-height: 1;
+}
+.stat-label {
+  font-size: 12px; color: var(--text-muted); margin-top: 4px; font-weight: 500;
+}
+
+/* Today's Birthday Banner */
+.birthday-banner {
+  background: linear-gradient(135deg, rgba(245,158,11,0.15) 0%, rgba(239,68,68,0.1) 100%);
+  border: 1px solid rgba(245,158,11,0.3);
+  border-radius: var(--radius);
+  padding: 20px; margin-bottom: 24px;
+  position: relative; overflow: hidden;
+}
+.birthday-banner::before {
+  content: '🎂';
+  position: absolute; right: -10px; top: -10px;
+  font-size: 80px; opacity: 0.1;
+  animation: cakePulse 2s ease-in-out infinite;
+}
+@keyframes cakePulse {
+  0%,100% { transform: scale(1) rotate(-5deg); }
+  50% { transform: scale(1.05) rotate(5deg); }
+}
+.birthday-banner h3 {
+  font-family: var(--font-display); font-size: 18px; font-weight: 700;
+  color: var(--gold); margin-bottom: 12px;
+}
+
+.birthday-person-card {
+  display: flex; align-items: center; gap: 14px;
+  background: rgba(255,255,255,0.05);
+  border-radius: var(--radius-sm);
+  padding: 12px 16px; margin-bottom: 8px;
+  transition: all 0.2s;
+}
+.birthday-person-card:hover { background: rgba(255,255,255,0.08); }
+.person-avatar {
+  width: 48px; height: 48px; border-radius: 50%;
+  object-fit: cover; border: 2px solid var(--gold);
+  flex-shrink: 0;
+}
+.person-avatar-placeholder {
+  width: 48px; height: 48px; border-radius: 50%;
+  background: var(--grad-primary);
+  display: flex; align-items: center; justify-content: center;
+  font-size: 20px; color: #fff; flex-shrink: 0;
+  font-family: var(--font-display); font-weight: 700;
+  border: 2px solid var(--gold);
+}
+.person-info { flex: 1; }
+.person-name { font-weight: 600; font-size: 15px; }
+.person-sub { font-size: 12px; color: var(--text-muted); margin-top: 2px; }
+.wish-btn {
+  display: flex; align-items: center; gap: 6px;
+  padding: 8px 14px; border-radius: 8px;
+  background: rgba(37,211,102,0.15);
+  border: 1px solid rgba(37,211,102,0.3);
+  color: #25D366; font-size: 12px; font-weight: 600;
+  cursor: pointer; transition: all 0.2s; font-family: var(--font-ui);
+}
+.wish-btn:hover { background: rgba(37,211,102,0.25); transform: scale(1.02); }
+
+/* Section Header */
+.section-header {
+  display: flex; align-items: center; justify-content: space-between;
+  margin-bottom: 16px;
+}
+.section-title {
+  font-family: var(--font-display); font-size: 20px; font-weight: 700;
+}
+.section-title span { color: var(--royal-light); }
+.see-all {
+  font-size: 13px; color: var(--royal-light); cursor: pointer;
+  font-weight: 500; background: none; border: none; font-family: var(--font-ui);
+}
+.see-all:hover { text-decoration: underline; }
+
+/* Upcoming list */
+.upcoming-item {
+  display: flex; align-items: center; gap: 14px;
+  padding: 14px 16px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  margin-bottom: 8px; transition: all 0.2s;
+}
+.upcoming-item:hover { border-color: var(--border-glow); background: var(--surface-hover); }
+.upcoming-badge {
+  min-width: 52px; height: 52px; border-radius: 12px;
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  background: rgba(79,70,229,0.15); color: var(--royal-light);
+}
+.upcoming-badge .day { font-size: 20px; font-weight: 800; font-family: var(--font-display); line-height: 1; }
+.upcoming-badge .month { font-size: 10px; font-weight: 600; text-transform: uppercase; }
+.upcoming-info { flex: 1; }
+.upcoming-name { font-weight: 600; font-size: 14px; }
+.upcoming-sub { font-size: 12px; color: var(--text-muted); margin-top: 2px; }
+.countdown-pill {
+  font-size: 11px; font-weight: 700; padding: 4px 10px;
+  border-radius: 20px; font-family: var(--font-ui);
+  background: rgba(245,158,11,0.15); color: var(--gold);
+  border: 1px solid rgba(245,158,11,0.3);
+}
+
+/* ═══════════════════════════════════════════════
+   FRIENDS PAGE
+═══════════════════════════════════════════════ */
+.page-header {
+  display: flex; align-items: center; justify-content: space-between;
+  margin-bottom: 20px;
+}
+.page-title {
+  font-family: var(--font-display); font-size: 24px; font-weight: 800;
+}
+.search-bar {
+  position: relative; margin-bottom: 20px;
+}
+.search-bar input {
+  width: 100%; padding: 12px 16px 12px 44px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  color: var(--text); font-family: var(--font-ui); font-size: 14px;
+  outline: none; transition: all 0.2s;
+}
+.search-bar input:focus { border-color: var(--royal); }
+.search-bar i {
+  position: absolute; left: 14px; top: 50%; transform: translateY(-50%);
+  color: var(--text-muted); pointer-events: none;
+}
+
+.friends-grid {
+  display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
+  gap: 14px;
+}
+.friend-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 20px 14px; text-align: center;
+  transition: all 0.25s; cursor: pointer;
+  animation: zoomIn 0.3s ease both;
+}
+.friend-card:hover {
+  border-color: var(--border-glow);
+  transform: translateY(-4px);
+  box-shadow: var(--shadow-glow);
+}
+.friend-card .fc-avatar {
+  width: 70px; height: 70px; border-radius: 50%;
+  margin: 0 auto 12px;
+  border: 3px solid var(--royal);
+  overflow: hidden; position: relative;
+}
+.friend-card .fc-avatar img { width: 100%; height: 100%; object-fit: cover; }
+.friend-card .fc-avatar-ph {
+  width: 70px; height: 70px; border-radius: 50%;
+  background: var(--grad-primary);
+  display: flex; align-items: center; justify-content: center;
+  font-size: 26px; color: #fff;
+  font-family: var(--font-display); font-weight: 700;
+  margin: 0 auto 12px;
+  border: 3px solid var(--royal);
+}
+.friend-card .fc-name {
+  font-weight: 600; font-size: 14px; margin-bottom: 2px;
+}
+.friend-card .fc-village {
+  font-size: 11px; color: var(--text-muted);
+}
+.friend-card .fc-dob {
+  font-size: 11px; color: var(--royal-light);
+  margin-top: 4px;
+}
+.friend-card-actions {
+  display: flex; gap: 6px; margin-top: 12px; justify-content: center;
+}
+.fc-action-btn {
+  width: 32px; height: 32px; border-radius: 8px;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 13px; cursor: pointer; transition: all 0.2s;
+  border: none;
+}
+.fc-action-btn.edit { background: rgba(79,70,229,0.15); color: var(--royal-light); }
+.fc-action-btn.delete { background: rgba(239,68,68,0.15); color: #EF4444; }
+.fc-action-btn.whatsapp { background: rgba(37,211,102,0.15); color: #25D366; }
+.fc-action-btn:hover { transform: scale(1.1); }
+
+/* Add Friend BTN */
+.fab {
+  position: fixed; bottom: 90px; right: 20px;
+  width: 56px; height: 56px; border-radius: 16px;
+  background: var(--grad-primary);
+  display: flex; align-items: center; justify-content: center;
+  font-size: 22px; color: #fff; cursor: pointer;
+  box-shadow: 0 8px 24px rgba(79,70,229,0.45);
+  border: none; z-index: 200;
+  transition: all 0.2s; animation: bounceIn 0.5s ease;
+}
+.fab:hover { transform: scale(1.1) rotate(45deg); box-shadow: 0 12px 32px rgba(79,70,229,0.6); }
+
+/* ═══════════════════════════════════════════════
+   MODAL
+═══════════════════════════════════════════════ */
+.modal-overlay {
+  position: fixed; inset: 0; z-index: 1000;
+  background: rgba(0,0,0,0.7);
+  backdrop-filter: blur(8px);
+  display: flex; align-items: flex-end; justify-content: center;
+  animation: fadeIn 0.2s ease;
+  padding: 0;
+}
+.modal {
+  background: var(--bg2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-xl) var(--radius-xl) 0 0;
+  padding: 28px 24px 40px;
+  width: 100%; max-width: 540px;
+  max-height: 92vh; overflow-y: auto;
+  animation: slideUp 0.3s ease;
+}
+.modal-header {
+  display: flex; align-items: center; justify-content: space-between;
+  margin-bottom: 24px;
+}
+.modal-title {
+  font-family: var(--font-display); font-size: 20px; font-weight: 700;
+}
+.modal-close {
+  width: 36px; height: 36px; border-radius: 10px;
+  background: var(--surface); border: 1px solid var(--border);
+  display: flex; align-items: center; justify-content: center;
+  cursor: pointer; font-size: 16px; color: var(--text-muted);
+  transition: all 0.2s;
+}
+.modal-close:hover { background: rgba(239,68,68,0.15); color: #EF4444; }
+
+.modal-drag-handle {
+  width: 40px; height: 4px; border-radius: 2px;
+  background: var(--border); margin: -12px auto 20px;
+}
+
+/* ═══════════════════════════════════════════════
+   BIRTHDAYS PAGE
+═══════════════════════════════════════════════ */
+.birthday-section { margin-bottom: 28px; }
+.birthday-section-title {
+  font-size: 13px; font-weight: 700; text-transform: uppercase;
+  letter-spacing: 1px; color: var(--text-muted); margin-bottom: 12px;
+  display: flex; align-items: center; gap: 8px;
+}
+.birthday-section-title::after {
+  content: ''; flex: 1; height: 1px; background: var(--border);
+}
+
+.bd-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 16px; display: flex;
+  align-items: center; gap: 14px;
+  margin-bottom: 10px; transition: all 0.2s;
+  animation: slideIn 0.3s ease both;
+}
+.bd-card:hover { border-color: var(--border-glow); }
+.bd-card.today {
+  background: linear-gradient(135deg, rgba(245,158,11,0.08) 0%, rgba(79,70,229,0.08) 100%);
+  border-color: rgba(245,158,11,0.3);
+}
+.bd-info { flex: 1; }
+.bd-name { font-weight: 600; font-size: 15px; }
+.bd-age { font-size: 12px; color: var(--text-muted); margin-top: 2px; }
+.bd-date { font-size: 12px; color: var(--royal-light); }
+.bd-actions { display: flex; gap: 8px; }
+
+/* Lang wish tabs */
+.lang-tabs {
+  display: flex; gap: 8px; margin-bottom: 16px; flex-wrap: wrap;
+}
+.lang-tab {
+  padding: 6px 16px; border-radius: 20px;
+  background: var(--surface); border: 1px solid var(--border);
+  font-size: 13px; font-weight: 500; cursor: pointer;
+  color: var(--text-muted); transition: all 0.2s;
+}
+.lang-tab.active {
+  background: var(--grad-primary); border-color: transparent; color: #fff;
+}
+
+.wish-box {
+  background: var(--surface); border: 1px solid var(--border);
+  border-radius: var(--radius-sm); padding: 16px;
+  font-size: 14px; line-height: 1.7; color: var(--text);
+  margin-bottom: 12px; min-height: 80px;
+}
+
+/* ═══════════════════════════════════════════════
+   EVENTS PAGE
+═══════════════════════════════════════════════ */
+.event-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 18px; margin-bottom: 10px;
+  display: flex; align-items: flex-start; gap: 14px;
+  transition: all 0.2s; animation: slideIn 0.3s ease both;
+}
+.event-card:hover { border-color: var(--border-glow); transform: translateX(4px); }
+.event-date-badge {
+  min-width: 54px; height: 60px; border-radius: 12px;
+  background: rgba(79,70,229,0.12);
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  border: 1px solid rgba(79,70,229,0.2);
+}
+.event-date-badge .e-day { font-size: 22px; font-weight: 800; color: var(--royal-light); font-family: var(--font-display); line-height: 1; }
+.event-date-badge .e-mon { font-size: 10px; font-weight: 600; color: var(--text-muted); text-transform: uppercase; }
+.event-info { flex: 1; }
+.event-name { font-weight: 700; font-size: 15px; }
+.event-meta { font-size: 12px; color: var(--text-muted); margin-top: 4px; }
+.event-location { font-size: 12px; color: var(--royal-light); margin-top: 2px; display: flex; align-items: center; gap: 4px; }
+.event-type-badge {
+  font-size: 11px; padding: 3px 10px; border-radius: 20px;
+  background: rgba(79,70,229,0.12); color: var(--royal-light);
+  font-weight: 600; margin-top: 8px; display: inline-block;
+}
+.event-delete { color: var(--text-faint); cursor: pointer; transition: color 0.2s; font-size: 14px; padding: 4px; }
+.event-delete:hover { color: #EF4444; }
+
+/* ═══════════════════════════════════════════════
+   CALENDAR
+═══════════════════════════════════════════════ */
+.calendar-nav {
+  display: flex; align-items: center; justify-content: space-between;
+  margin-bottom: 16px;
+}
+.cal-month {
+  font-family: var(--font-display); font-size: 20px; font-weight: 700;
+}
+.cal-nav-btn {
+  width: 36px; height: 36px; border-radius: 10px;
+  background: var(--surface); border: 1px solid var(--border);
+  display: flex; align-items: center; justify-content: center;
+  cursor: pointer; color: var(--text); transition: all 0.2s;
+}
+.cal-nav-btn:hover { background: rgba(79,70,229,0.15); border-color: var(--border-glow); }
+
+.calendar-grid {
+  display: grid; grid-template-columns: repeat(7, 1fr);
+  gap: 4px;
+}
+.cal-day-header {
+  text-align: center; font-size: 11px; font-weight: 700;
+  color: var(--text-muted); padding: 8px 0;
+  text-transform: uppercase;
+}
+.cal-day {
+  aspect-ratio: 1; border-radius: 10px;
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  cursor: pointer; font-size: 13px; font-weight: 500;
+  position: relative; transition: all 0.15s;
+}
+.cal-day:hover { background: var(--surface-hover); }
+.cal-day.today {
+  background: var(--grad-primary); color: #fff;
+  font-weight: 700; box-shadow: 0 4px 12px rgba(79,70,229,0.35);
+}
+.cal-day.other-month { color: var(--text-faint); }
+.cal-day .cal-dot {
+  position: absolute; bottom: 4px;
+  width: 5px; height: 5px; border-radius: 50%;
+}
+.cal-dot.birthday { background: var(--gold); }
+.cal-dot.event { background: var(--teal); }
+.cal-dot.anniversary { background: var(--pink); }
+
+/* ═══════════════════════════════════════════════
+   MEMORIES PAGE
+═══════════════════════════════════════════════ */
+.memories-grid {
+  display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px;
+}
+.memory-card {
+  border-radius: var(--radius); overflow: hidden;
+  background: var(--surface); border: 1px solid var(--border);
+  transition: all 0.2s; animation: zoomIn 0.3s ease both;
+  cursor: pointer;
+}
+.memory-card:hover { transform: scale(1.02); border-color: var(--border-glow); }
+.memory-img {
+  width: 100%; aspect-ratio: 1;
+  object-fit: cover; display: block;
+}
+.memory-img-ph {
+  width: 100%; aspect-ratio: 1;
+  background: var(--bg3);
+  display: flex; align-items: center; justify-content: center;
+  font-size: 36px; color: var(--text-faint);
+}
+.memory-info { padding: 12px; }
+.memory-title { font-weight: 600; font-size: 13px; }
+.memory-date { font-size: 11px; color: var(--text-muted); margin-top: 2px; }
+
+/* ═══════════════════════════════════════════════
+   SETTINGS PAGE
+═══════════════════════════════════════════════ */
+.settings-section { margin-bottom: 24px; }
+.settings-section-title {
+  font-size: 12px; text-transform: uppercase; letter-spacing: 1px;
+  color: var(--text-muted); font-weight: 700; margin-bottom: 10px;
+}
+.settings-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius); overflow: hidden;
+}
+.settings-row {
+  display: flex; align-items: center; gap: 14px;
+  padding: 16px 18px; border-bottom: 1px solid var(--border);
+  cursor: pointer; transition: background 0.15s;
+}
+.settings-row:last-child { border-bottom: none; }
+.settings-row:hover { background: var(--surface-hover); }
+.settings-row-icon {
+  width: 36px; height: 36px; border-radius: 10px;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 15px;
+}
+.settings-row-text { flex: 1; }
+.settings-row-label { font-size: 14px; font-weight: 500; }
+.settings-row-sub { font-size: 12px; color: var(--text-muted); margin-top: 1px; }
+.settings-row-arrow { color: var(--text-faint); font-size: 12px; }
+
+.toggle {
+  position: relative; width: 44px; height: 24px;
+  background: var(--border); border-radius: 12px;
+  cursor: pointer; transition: background 0.2s;
+}
+.toggle.on { background: var(--grad-primary); }
+.toggle-thumb {
+  position: absolute; top: 2px; left: 2px;
+  width: 20px; height: 20px; border-radius: 50%;
+  background: #fff; transition: transform 0.2s;
+  box-shadow: 0 2px 6px rgba(0,0,0,0.2);
+}
+.toggle.on .toggle-thumb { transform: translateX(20px); }
+
+/* Profile card top of settings */
+.profile-card {
+  background: linear-gradient(135deg, rgba(79,70,229,0.1) 0%, rgba(124,58,237,0.1) 100%);
+  border: 1px solid rgba(79,70,229,0.2);
+  border-radius: var(--radius-lg);
+  padding: 24px; text-align: center; margin-bottom: 24px;
+}
+.profile-card .profile-avatar {
+  width: 80px; height: 80px; border-radius: 50%;
+  border: 3px solid var(--royal);
+  margin: 0 auto 14px; object-fit: cover;
+}
+.profile-card .profile-avatar-ph {
+  width: 80px; height: 80px; border-radius: 50%;
+  background: var(--grad-primary);
+  display: flex; align-items: center; justify-content: center;
+  font-size: 32px; color: #fff; font-weight: 700;
+  margin: 0 auto 14px; font-family: var(--font-display);
+  border: 3px solid var(--royal);
+}
+.profile-card h3 { font-size: 20px; font-weight: 700; }
+.profile-card p { font-size: 13px; color: var(--text-muted); margin-top: 2px; }
+
+/* ═══════════════════════════════════════════════
+   NOTIFICATIONS PANEL
+═══════════════════════════════════════════════ */
+.notif-panel {
+  position: fixed; top: 64px; right: 12px;
+  width: 320px; max-height: 420px;
+  background: var(--bg2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow);
+  z-index: 500; overflow: hidden;
+  animation: slideIn 0.2s ease;
+}
+.notif-panel-header {
+  padding: 16px 18px;
+  border-bottom: 1px solid var(--border);
+  font-weight: 700; font-family: var(--font-display);
+  display: flex; align-items: center; justify-content: space-between;
+}
+.notif-list { overflow-y: auto; max-height: 330px; }
+.notif-item {
+  display: flex; gap: 12px; padding: 14px 18px;
+  border-bottom: 1px solid var(--border); transition: background 0.15s;
+}
+.notif-item:hover { background: var(--surface); }
+.notif-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--royal); margin-top: 6px; flex-shrink: 0; }
+.notif-text { font-size: 13px; color: var(--text); line-height: 1.5; }
+.notif-time { font-size: 11px; color: var(--text-muted); margin-top: 2px; }
+.notif-empty { padding: 32px; text-align: center; color: var(--text-muted); font-size: 13px; }
+
+/* ═══════════════════════════════════════════════
+   TOAST
+═══════════════════════════════════════════════ */
+.toast-container {
+  position: fixed; bottom: 100px; left: 50%; transform: translateX(-50%);
+  z-index: 2000; display: flex; flex-direction: column;
+  align-items: center; gap: 8px; pointer-events: none;
+}
+.toast {
+  background: var(--bg2); border: 1px solid var(--border);
+  border-radius: 12px; padding: 12px 20px;
+  font-size: 13px; font-weight: 500;
+  box-shadow: var(--shadow);
+  animation: slideUp 0.3s ease;
+  display: flex; align-items: center; gap: 8px;
+  white-space: nowrap;
+}
+.toast.success { border-color: rgba(16,185,129,0.4); color: #10B981; }
+.toast.error { border-color: rgba(239,68,68,0.4); color: #EF4444; }
+.toast.info { border-color: rgba(79,70,229,0.4); color: var(--royal-light); }
+
+/* ═══════════════════════════════════════════════
+   CONFETTI
+═══════════════════════════════════════════════ */
+.confetti-piece {
+  position: fixed;
+  width: 8px; height: 8px;
+  border-radius: 2px;
+  pointer-events: none;
+  z-index: 9999;
+  animation: confettiFall 3s ease-out forwards;
+}
+@keyframes confettiFall {
+  0% { transform: translateY(-100px) rotate(0deg); opacity: 1; }
+  100% { transform: translateY(100vh) rotate(720deg); opacity: 0; }
+}
+
+/* ═══════════════════════════════════════════════
+   WISH MODAL SPECIAL
+═══════════════════════════════════════════════ */
+.wish-category-grid {
+  display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 16px;
+}
+.wish-cat-btn {
+  padding: 8px; border-radius: 10px;
+  background: var(--surface); border: 1px solid var(--border);
+  font-size: 11px; font-weight: 600; cursor: pointer;
+  color: var(--text-muted); transition: all 0.2s;
+  font-family: var(--font-ui); text-align: center;
+}
+.wish-cat-btn.active {
+  background: rgba(79,70,229,0.12); border-color: rgba(79,70,229,0.3);
+  color: var(--royal-light);
+}
+.wish-cat-btn:hover { background: var(--surface-hover); }
+
+/* Empty states */
+.empty-state {
+  text-align: center; padding: 48px 24px;
+  color: var(--text-muted);
+}
+.empty-state .empty-icon { font-size: 48px; margin-bottom: 12px; opacity: 0.5; }
+.empty-state p { font-size: 14px; line-height: 1.6; }
+.empty-state .empty-hint { font-size: 12px; margin-top: 6px; color: var(--text-faint); }
+
+/* Loading skeleton */
+.skeleton {
+  background: linear-gradient(90deg, var(--surface) 25%, var(--surface-hover) 50%, var(--surface) 75%);
+  background-size: 200% 100%;
+  animation: shimmer 1.5s infinite;
+  border-radius: 8px;
+}
+@keyframes shimmer { 0% { background-position: 200% 0; } 100% { background-position: -200% 0; } }
+
+/* ═══════════════════════════════════════════════
+   RESPONSIVE
+═══════════════════════════════════════════════ */
+@media (max-width: 380px) {
+  .stats-grid { grid-template-columns: 1fr 1fr; }
+  .friends-grid { grid-template-columns: repeat(2, 1fr); }
+  .auth-card { padding: 32px 20px; }
+  .form-row { grid-template-columns: 1fr; }
+}
+@media (min-width: 640px) {
+  .stats-grid { grid-template-columns: repeat(3, 1fr); }
+  .friends-grid { grid-template-columns: repeat(3, 1fr); }
+  .memories-grid { grid-template-columns: repeat(3, 1fr); }
+}
+
+/* Scrollbar */
+::-webkit-scrollbar { width: 4px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: var(--border); border-radius: 2px; }
+
+/* Utility */
+.hidden { display: none !important; }
+.text-gold { color: var(--gold); }
+.text-muted { color: var(--text-muted); }
+.gap-8 { gap: 8px; }
+</style>
+</head>
+
+<body>
+<div class="gradient-bg"></div>
+<canvas id="particles-canvas"></canvas>
+
+<div class="app-wrapper">
+
+  <!-- ══════════════════════ AUTH SCREEN ══════════════════════ -->
+  <div id="auth-screen">
+    <div class="auth-card">
+      <div class="auth-logo">
+        <div class="logo-icon"><i class="fas fa-user-friends"></i></div>
+        <h1>FriendCircle</h1>
+        <p>"Never Miss a Birthday, Event, or Special Moment"</p>
+      </div>
+
+      <div class="auth-tabs">
+        <button class="auth-tab active" onclick="switchAuthTab('login')">Login</button>
+        <button class="auth-tab" onclick="switchAuthTab('register')">Register</button>
+      </div>
+
+      <!-- LOGIN FORM -->
+      <div id="login-form">
+        <div class="form-group">
+          <label>Email Address</label>
+          <input type="email" id="login-email" placeholder="your@email.com"/>
+        </div>
+        <div class="form-group">
+          <label>Password</label>
+          <input type="password" id="login-password" placeholder="••••••••"/>
+        </div>
+        <button class="btn btn-primary" onclick="doLogin()">
+          <i class="fas fa-sign-in-alt"></i> Sign In
+        </button>
+        <div class="divider">or continue with</div>
+        <button class="btn btn-google" onclick="doGoogleLogin()">
+          <svg width="18" height="18" viewBox="0 0 24 24"><path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/><path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/><path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z"/><path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z"/></svg>
+          Sign in with Google
+        </button>
+      </div>
+
+      <!-- REGISTER FORM -->
+      <div id="register-form" class="hidden">
+        <div class="photo-upload-area" id="reg-photo-area">
+          <input type="file" id="reg-photo-input" accept="image/*" onchange="previewRegPhoto(this)"/>
+          <div id="reg-photo-preview-wrap">
+            <i class="fas fa-camera"></i>
+            <span>Upload Profile Photo</span>
+          </div>
+        </div>
+        <div style="height:14px"></div>
+        <div class="form-row">
+          <div class="form-group">
+            <label>Full Name *</label>
+            <input type="text" id="reg-name" placeholder="Your full name"/>
+          </div>
+          <div class="form-group">
+            <label>Nick Name</label>
+            <input type="text" id="reg-nick" placeholder="Nickname"/>
+          </div>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label>Date of Birth *</label>
+            <input type="date" id="reg-dob"/>
+          </div>
+          <div class="form-group">
+            <label>Mobile Number</label>
+            <input type="tel" id="reg-mobile" placeholder="+91 9876543210"/>
+          </div>
+        </div>
+        <div class="form-group">
+          <label>Email Address *</label>
+          <input type="email" id="reg-email" placeholder="your@email.com"/>
+        </div>
+        <div class="form-group">
+          <label>Password *</label>
+          <input type="password" id="reg-password" placeholder="Minimum 6 characters"/>
+        </div>
+        <div class="form-group">
+          <label>Village / City</label>
+          <input type="text" id="reg-village" placeholder="Your village or city"/>
+        </div>
+        <button class="btn btn-primary" onclick="doRegister()">
+          <i class="fas fa-user-plus"></i> Create Account
+        </button>
+        <div class="divider">or continue with</div>
+        <button class="btn btn-google" onclick="doGoogleLogin()">
+          <svg width="18" height="18" viewBox="0 0 24 24"><path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/><path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/><path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z"/><path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z"/></svg>
+          Register with Google
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══════════════════════ MAIN APP ══════════════════════ -->
+  <div id="main-app">
+
+    <!-- TOPBAR -->
+    <div class="topbar">
+      <div class="topbar-logo">
+        <div class="logo-mini"><i class="fas fa-user-friends"></i></div>
+        <span>FriendCircle</span>
+      </div>
+      <div class="topbar-actions">
+        <!-- Theme Toggle -->
+        <div class="icon-btn" onclick="toggleTheme()" title="Toggle Theme">
+          <i class="fas fa-moon" id="theme-icon"></i>
+        </div>
+        <!-- Language -->
+        <div class="icon-btn" onclick="cycleLang()" title="Language" id="lang-btn" style="font-size:12px;font-weight:700;">EN</div>
+        <!-- Notification Bell -->
+        <div class="icon-btn" onclick="toggleNotifPanel()" title="Notifications">
+          <i class="fas fa-bell"></i>
+          <div class="notif-badge" id="notif-badge">0</div>
+        </div>
+        <!-- Avatar -->
+        <div class="avatar-btn" onclick="navigateTo('settings')" id="topbar-avatar">
+          <img src="" alt="avatar" id="topbar-avatar-img" style="display:none"/>
+          <div id="topbar-avatar-ph" style="width:100%;height:100%;background:var(--grad-primary);display:flex;align-items:center;justify-content:center;font-weight:700;font-size:15px;color:#fff;font-family:var(--font-display)"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- CONTENT -->
+    <div class="content-area">
+
+      <!-- ── DASHBOARD ── -->
+      <div class="page active" id="page-dashboard">
+        <div class="greeting-section">
+          <div class="greeting-label" id="greeting-time">Good Morning</div>
+          <div class="greeting-name" id="greeting-name">Welcome!</div>
+          <div class="greeting-sub">Here's what's happening today 🌟</div>
+        </div>
+
+        <!-- Stats -->
+        <div class="stats-grid">
+          <div class="stat-card blue" style="animation-delay:.05s">
+            <div class="stat-icon"><i class="fas fa-users"></i></div>
+            <div class="stat-value" id="stat-friends">0</div>
+            <div class="stat-label">Total Friends</div>
+          </div>
+          <div class="stat-card gold" style="animation-delay:.1s">
+            <div class="stat-icon"><i class="fas fa-birthday-cake"></i></div>
+            <div class="stat-value" id="stat-today-bd">0</div>
+            <div class="stat-label">Today's Birthdays</div>
+          </div>
+          <div class="stat-card teal" style="animation-delay:.15s">
+            <div class="stat-icon"><i class="fas fa-calendar-alt"></i></div>
+            <div class="stat-value" id="stat-events">0</div>
+            <div class="stat-label">Upcoming Events</div>
+          </div>
+          <div class="stat-card pink" style="animation-delay:.2s">
+            <div class="stat-icon"><i class="fas fa-bell"></i></div>
+            <div class="stat-value" id="stat-upcoming">0</div>
+            <div class="stat-label">This Month BDs</div>
+          </div>
+        </div>
+
+        <!-- Today's Birthdays -->
+        <div id="today-bd-section" class="hidden">
+          <div class="birthday-banner">
+            <h3><i class="fas fa-birthday-cake text-gold"></i> 🎉 Today's Birthdays!</h3>
+            <div id="today-bd-list"></div>
+          </div>
+        </div>
+
+        <!-- Upcoming Birthdays -->
+        <div class="section-header">
+          <div class="section-title">Upcoming <span>Birthdays</span></div>
+          <button class="see-all" onclick="navigateTo('birthdays')">See All</button>
+        </div>
+        <div id="upcoming-bd-list">
+          <div class="empty-state">
+            <div class="empty-icon">🎂</div>
+            <p>No upcoming birthdays</p>
+            <div class="empty-hint">Add friends to see their birthdays here</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ── FRIENDS ── -->
+      <div class="page" id="page-friends">
+        <div class="page-header">
+          <div class="page-title">My Friends</div>
+          <button class="btn btn-primary" style="width:auto;padding:10px 16px;font-size:13px" onclick="openAddFriendModal()">
+            <i class="fas fa-plus"></i> Add
+          </button>
+        </div>
+        <div class="search-bar">
+          <i class="fas fa-search"></i>
+          <input type="text" placeholder="Search friends, village..." oninput="searchFriends(this.value)" id="friend-search"/>
+        </div>
+        <div class="friends-grid" id="friends-grid">
+          <div class="empty-state" style="grid-column:1/-1">
+            <div class="empty-icon">👥</div>
+            <p>No friends added yet</p>
+            <div class="empty-hint">Tap the Add button to get started</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ── BIRTHDAYS ── -->
+      <div class="page" id="page-birthdays">
+        <div class="page-header">
+          <div class="page-title">Birthdays</div>
+        </div>
+
+        <div class="birthday-section">
+          <div class="birthday-section-title">Today 🎂</div>
+          <div id="bd-today-list">
+            <div class="empty-state"><div class="empty-icon">🎂</div><p>No birthdays today</p></div>
+          </div>
+        </div>
+
+        <div class="birthday-section">
+          <div class="birthday-section-title">This Week 📅</div>
+          <div id="bd-week-list">
+            <div class="empty-state"><div class="empty-icon">📅</div><p>No birthdays this week</p></div>
+          </div>
+        </div>
+
+        <div class="birthday-section">
+          <div class="birthday-section-title">This Month 🗓️</div>
+          <div id="bd-month-list">
+            <div class="empty-state"><div class="empty-icon">🗓️</div><p>No birthdays this month</p></div>
+          </div>
+        </div>
+
+        <div class="birthday-section">
+          <div class="birthday-section-title">Missed 😔</div>
+          <div id="bd-missed-list">
+            <div class="empty-state"><div class="empty-icon">😔</div><p>No missed birthdays</p></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ── EVENTS ── -->
+      <div class="page" id="page-events">
+        <div class="page-header">
+          <div class="page-title">Events</div>
+          <button class="btn btn-primary" style="width:auto;padding:10px 16px;font-size:13px" onclick="openAddEventModal()">
+            <i class="fas fa-plus"></i> Add
+          </button>
+        </div>
+        <div id="events-list">
+          <div class="empty-state">
+            <div class="empty-icon">🎉</div>
+            <p>No events yet</p>
+            <div class="empty-hint">Add upcoming events to get reminders</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ── CALENDAR ── -->
+      <div class="page" id="page-calendar">
+        <div class="page-header">
+          <div class="page-title">Calendar</div>
+        </div>
+        <!-- Legend -->
+        <div style="display:flex;gap:16px;margin-bottom:16px;flex-wrap:wrap;">
+          <div style="display:flex;align-items:center;gap:6px;font-size:12px;color:var(--text-muted)">
+            <div style="width:8px;height:8px;border-radius:50%;background:var(--gold)"></div> Birthday
+          </div>
+          <div style="display:flex;align-items:center;gap:6px;font-size:12px;color:var(--text-muted)">
+            <div style="width:8px;height:8px;border-radius:50%;background:var(--teal)"></div> Event
+          </div>
+          <div style="display:flex;align-items:center;gap:6px;font-size:12px;color:var(--text-muted)">
+            <div style="width:8px;height:8px;border-radius:50%;background:var(--pink)"></div> Anniversary
+          </div>
+        </div>
+        <div class="calendar-nav">
+          <button class="cal-nav-btn" onclick="changeMonth(-1)"><i class="fas fa-chevron-left"></i></button>
+          <div class="cal-month" id="cal-month-label">June 2026</div>
+          <button class="cal-nav-btn" onclick="changeMonth(1)"><i class="fas fa-chevron-right"></i></button>
+        </div>
+        <div class="calendar-grid" id="calendar-grid"></div>
+        <div id="cal-events-detail" style="margin-top:20px"></div>
+      </div>
+
+      <!-- ── MEMORIES ── -->
+      <div class="page" id="page-memories">
+        <div class="page-header">
+          <div class="page-title">Memories</div>
+          <button class="btn btn-primary" style="width:auto;padding:10px 16px;font-size:13px" onclick="openAddMemoryModal()">
+            <i class="fas fa-plus"></i> Add
+          </button>
+        </div>
+        <div class="memories-grid" id="memories-grid">
+          <div class="empty-state" style="grid-column:1/-1">
+            <div class="empty-icon">📸</div>
+            <p>No memories yet</p>
+            <div class="empty-hint">Capture and store your special moments</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ── SETTINGS ── -->
+      <div class="page" id="page-settings">
+        <div class="page-title" style="margin-bottom:20px">Settings</div>
+        <div class="profile-card" id="settings-profile">
+          <div class="profile-avatar-ph" id="settings-avatar-ph">?</div>
+          <h3 id="settings-name">–</h3>
+          <p id="settings-email">–</p>
+        </div>
+
+        <div class="settings-section">
+          <div class="settings-section-title">Appearance</div>
+          <div class="settings-card">
+            <div class="settings-row" onclick="toggleTheme()">
+              <div class="settings-row-icon" style="background:rgba(79,70,229,0.1);color:var(--royal-light)">
+                <i class="fas fa-moon"></i>
+              </div>
+              <div class="settings-row-text">
+                <div class="settings-row-label">Dark Mode</div>
+                <div class="settings-row-sub">Switch between dark and light theme</div>
+              </div>
+              <div class="toggle on" id="theme-toggle" onclick="event.stopPropagation();toggleTheme()">
+                <div class="toggle-thumb"></div>
+              </div>
+            </div>
+            <div class="settings-row">
+              <div class="settings-row-icon" style="background:rgba(6,182,212,0.1);color:var(--teal)">
+                <i class="fas fa-language"></i>
+              </div>
+              <div class="settings-row-text">
+                <div class="settings-row-label">Language</div>
+                <div class="settings-row-sub" id="settings-lang-label">English</div>
+              </div>
+              <div onclick="cycleLang()" style="cursor:pointer;color:var(--text-muted);font-size:12px;font-weight:600" id="settings-lang-btn">EN</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="settings-section">
+          <div class="settings-section-title">Account</div>
+          <div class="settings-card">
+            <div class="settings-row" onclick="openEditProfileModal()">
+              <div class="settings-row-icon" style="background:rgba(245,158,11,0.1);color:var(--gold)">
+                <i class="fas fa-user-edit"></i>
+              </div>
+              <div class="settings-row-text">
+                <div class="settings-row-label">Edit Profile</div>
+                <div class="settings-row-sub">Update your name, photo, village</div>
+              </div>
+              <i class="fas fa-chevron-right settings-row-arrow"></i>
+            </div>
+            <div class="settings-row" onclick="doLogout()">
+              <div class="settings-row-icon" style="background:rgba(239,68,68,0.1);color:#EF4444">
+                <i class="fas fa-sign-out-alt"></i>
+              </div>
+              <div class="settings-row-text">
+                <div class="settings-row-label">Sign Out</div>
+                <div class="settings-row-sub">Log out of your account</div>
+              </div>
+              <i class="fas fa-chevron-right settings-row-arrow"></i>
+            </div>
+          </div>
+        </div>
+
+        <div style="text-align:center;margin-top:32px;color:var(--text-faint);font-size:12px">
+          FriendCircle v1.0 • Made with ❤️ for your Circle
+        </div>
+      </div>
+
+    </div><!-- /content-area -->
+
+    <!-- BOTTOM NAV -->
+    <nav class="nav-sidebar">
+      <button class="nav-item active" id="nav-dashboard" onclick="navigateTo('dashboard')">
+        <i class="fas fa-home"></i>Home
+      </button>
+      <button class="nav-item" id="nav-friends" onclick="navigateTo('friends')">
+        <i class="fas fa-users"></i>Friends
+      </button>
+      <button class="nav-item" id="nav-birthdays" onclick="navigateTo('birthdays')">
+        <i class="fas fa-birthday-cake"></i>Birthdays
+      </button>
+      <button class="nav-item" id="nav-events" onclick="navigateTo('events')">
+        <i class="fas fa-calendar"></i>Events
+      </button>
+      <button class="nav-item" id="nav-calendar" onclick="navigateTo('calendar')">
+        <i class="fas fa-calendar-alt"></i>Calendar
+      </button>
+      <button class="nav-item" id="nav-memories" onclick="navigateTo('memories')">
+        <i class="fas fa-images"></i>Memories
+      </button>
+      <button class="nav-item" id="nav-settings" onclick="navigateTo('settings')">
+        <i class="fas fa-cog"></i>Settings
+      </button>
+    </nav>
+
+    <!-- FAB (context-aware) -->
+    <button class="fab hidden" id="fab-btn" onclick="fabAction()">
+      <i class="fas fa-plus" id="fab-icon"></i>
+    </button>
+
+  </div><!-- /main-app -->
+</div><!-- /app-wrapper -->
+
+<!-- NOTIFICATION PANEL -->
+<div class="notif-panel hidden" id="notif-panel">
+  <div class="notif-panel-header">
+    Notifications
+    <span onclick="clearNotifs()" style="font-size:12px;font-weight:500;color:var(--text-muted);cursor:pointer">Clear all</span>
+  </div>
+  <div class="notif-list" id="notif-list">
+    <div class="notif-empty">No notifications yet</div>
+  </div>
+</div>
+
+<!-- TOAST CONTAINER -->
+<div class="toast-container" id="toast-container"></div>
+
+<!-- ══════════════════════ MODALS ══════════════════════ -->
+
+<!-- ADD/EDIT FRIEND MODAL -->
+<div class="modal-overlay hidden" id="modal-friend">
+  <div class="modal">
+    <div class="modal-drag-handle"></div>
+    <div class="modal-header">
+      <div class="modal-title" id="modal-friend-title">Add Friend</div>
+      <div class="modal-close" onclick="closeModal('modal-friend')"><i class="fas fa-times"></i></div>
+    </div>
+
+    <input type="hidden" id="friend-edit-id"/>
+
+    <!-- Profile Photo Upload -->
+    <div class="photo-upload-area" style="margin-bottom:16px" id="friend-photo-area">
+      <input type="file" id="friend-photo-input" accept="image/*" onchange="previewFriendPhoto(this)"/>
+      <div id="friend-photo-preview-wrap">
+        <i class="fas fa-camera"></i>
+        <span>Upload Friend's Photo (from device)</span>
+      </div>
+    </div>
+
+    <div class="form-row">
+      <div class="form-group">
+        <label>Full Name *</label>
+        <input type="text" id="friend-name" placeholder="Friend's name"/>
+      </div>
+      <div class="form-group">
+        <label>Nick Name</label>
+        <input type="text" id="friend-nick" placeholder="Nickname"/>
+      </div>
+    </div>
+    <div class="form-row">
+      <div class="form-group">
+        <label>Date of Birth *</label>
+        <input type="date" id="friend-dob"/>
+      </div>
+      <div class="form-group">
+        <label>Relationship</label>
+        <select id="friend-relationship">
+          <option value="Friend">Friend</option>
+          <option value="Best Friend">Best Friend</option>
+          <option value="Brother">Brother</option>
+          <option value="Sister">Sister</option>
+          <option value="Cousin">Cousin</option>
+          <option value="Colleague">Colleague</option>
+          <option value="Classmate">Classmate</option>
+          <option value="Neighbour">Neighbour</option>
+          <option value="Other">Other</option>
+        </select>
+      </div>
+    </div>
+    <div class="form-row">
+      <div class="form-group">
+        <label>Phone Number</label>
+        <input type="tel" id="friend-phone" placeholder="+91 9876543210"/>
+      </div>
+      <div class="form-group">
+        <label>WhatsApp Number</label>
+        <input type="tel" id="friend-whatsapp" placeholder="+91 9876543210"/>
+      </div>
+    </div>
+    <div class="form-row">
+      <div class="form-group">
+        <label>Email</label>
+        <input type="email" id="friend-email" placeholder="friend@email.com"/>
+      </div>
+      <div class="form-group">
+        <label>Village / City</label>
+        <input type="text" id="friend-village" placeholder="Village name"/>
+      </div>
+    </div>
+    <button class="btn btn-primary" onclick="saveFriend()" id="save-friend-btn">
+      <i class="fas fa-save"></i> Save Friend
+    </button>
+  </div>
+</div>
+
+<!-- ADD EVENT MODAL -->
+<div class="modal-overlay hidden" id="modal-event">
+  <div class="modal">
+    <div class="modal-drag-handle"></div>
+    <div class="modal-header">
+      <div class="modal-title">Add Event / Reminder</div>
+      <div class="modal-close" onclick="closeModal('modal-event')"><i class="fas fa-times"></i></div>
+    </div>
+    <div class="form-group">
+      <label>Event Name *</label>
+      <input type="text" id="event-name" placeholder="e.g. Ravi's Wedding"/>
+    </div>
+    <div class="form-group">
+      <label>Event Type</label>
+      <select id="event-type">
+        <option>Birthday</option>
+        <option>Marriage Anniversary</option>
+        <option>Village Festival</option>
+        <option>Temple Festival</option>
+        <option>Ear Piercing Ceremony</option>
+        <option>House Warming</option>
+        <option>Engagement</option>
+        <option>Reunion</option>
+        <option>School Function</option>
+        <option>College Function</option>
+        <option>Other</option>
+      </select>
+    </div>
+    <div class="form-row">
+      <div class="form-group">
+        <label>Event Date *</label>
+        <input type="date" id="event-date"/>
+      </div>
+      <div class="form-group">
+        <label>Event Time</label>
+        <input type="time" id="event-time"/>
+      </div>
+    </div>
+    <div class="form-group">
+      <label>Location</label>
+      <input type="text" id="event-location" placeholder="Village / Place name"/>
+    </div>
+    <div class="form-group">
+      <label>Notes</label>
+      <textarea id="event-notes" rows="3" placeholder="Any additional notes..." style="resize:vertical;background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-sm);color:var(--text);font-family:var(--font-ui);font-size:14px;padding:12px 16px;width:100%;outline:none"></textarea>
+    </div>
+    <button class="btn btn-primary" onclick="saveEvent()">
+      <i class="fas fa-calendar-plus"></i> Save Event
+    </button>
+  </div>
+</div>
+
+<!-- WISH MODAL -->
+<div class="modal-overlay hidden" id="modal-wish">
+  <div class="modal">
+    <div class="modal-drag-handle"></div>
+    <div class="modal-header">
+      <div class="modal-title">🎂 Birthday Wish Generator</div>
+      <div class="modal-close" onclick="closeModal('modal-wish')"><i class="fas fa-times"></i></div>
+    </div>
+    <div style="font-weight:600;margin-bottom:14px" id="wish-for-name">For: –</div>
+
+    <!-- Language Tabs -->
+    <div class="lang-tabs">
+      <button class="lang-tab active" onclick="setWishLang('en',this)">🇬🇧 English</button>
+      <button class="lang-tab" onclick="setWishLang('ta',this)">🇮🇳 Tamil</button>
+      <button class="lang-tab" onclick="setWishLang('hi',this)">🇮🇳 Hindi</button>
+    </div>
+
+    <!-- Category -->
+    <div class="wish-category-grid" id="wish-cat-grid">
+      <button class="wish-cat-btn active" onclick="setWishCat('Friendly',this)">😊 Friendly</button>
+      <button class="wish-cat-btn" onclick="setWishCat('Funny',this)">😂 Funny</button>
+      <button class="wish-cat-btn" onclick="setWishCat('Emotional',this)">🥹 Emotional</button>
+      <button class="wish-cat-btn" onclick="setWishCat('Motivational',this)">💪 Motivational</button>
+      <button class="wish-cat-btn" onclick="setWishCat('Village Style',this)">🌾 Village Style</button>
+      <button class="wish-cat-btn" onclick="setWishCat('Short & Sweet',this)">✨ Short</button>
+    </div>
+
+    <div class="wish-box" id="wish-text-box">Tap Generate to create a wish!</div>
+
+    <div style="display:flex;gap:10px;margin-bottom:12px">
+      <button class="btn btn-primary" style="flex:1" onclick="generateWish()">
+        <i class="fas fa-magic"></i> Generate
+      </button>
+      <button class="btn" style="background:var(--surface);border:1px solid var(--border);color:var(--text);flex:0 0 auto;padding:12px 14px" onclick="copyWish()" title="Copy">
+        <i class="fas fa-copy"></i>
+      </button>
+    </div>
+
+    <button class="btn" style="background:rgba(37,211,102,0.12);border:1px solid rgba(37,211,102,0.3);color:#25D366;width:100%" onclick="sendWishWhatsApp()">
+      <i class="fab fa-whatsapp"></i> Send via WhatsApp
+    </button>
+  </div>
+</div>
+
+<!-- ADD MEMORY MODAL -->
+<div class="modal-overlay hidden" id="modal-memory">
+  <div class="modal">
+    <div class="modal-drag-handle"></div>
+    <div class="modal-header">
+      <div class="modal-title">Add Memory</div>
+      <div class="modal-close" onclick="closeModal('modal-memory')"><i class="fas fa-times"></i></div>
+    </div>
+    <div class="photo-upload-area" style="margin-bottom:16px" id="memory-photo-area">
+      <input type="file" id="memory-photo-input" accept="image/*" onchange="previewMemoryPhoto(this)"/>
+      <div id="memory-photo-preview-wrap">
+        <i class="fas fa-image"></i>
+        <span>Upload Photo (from device)</span>
+      </div>
+    </div>
+    <div class="form-group">
+      <label>Memory Title *</label>
+      <input type="text" id="memory-title" placeholder="e.g. Friends Reunion 2025"/>
+    </div>
+    <div class="form-group">
+      <label>Date</label>
+      <input type="date" id="memory-date"/>
+    </div>
+    <div class="form-group">
+      <label>Description</label>
+      <textarea id="memory-desc" rows="3" placeholder="Write something about this memory..." style="resize:vertical;background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-sm);color:var(--text);font-family:var(--font-ui);font-size:14px;padding:12px 16px;width:100%;outline:none"></textarea>
+    </div>
+    <button class="btn btn-primary" onclick="saveMemory()">
+      <i class="fas fa-save"></i> Save Memory
+    </button>
+  </div>
+</div>
+
+<!-- ══════════════════════ JAVASCRIPT ══════════════════════ -->
+<script>
+/* ════════════════════════════════════════════════════════════
+   GLOBALS & STATE
+════════════════════════════════════════════════════════════ */
+let FC = null; // Firebase refs injected via module
+let currentUser = null;
+let friends = [];
+let events = [];
+let memories = [];
+let currentLang = 'en';
+let currentWishLang = 'en';
+let currentWishCat = 'Friendly';
+let currentWishFriend = null;
+let calendarDate = new Date();
+let notifPanelOpen = false;
+let notifications = [];
+let friendPhotoBase64 = null;
+let regPhotoBase64 = null;
+let memoryPhotoBase64 = null;
+
+const LANGS = ['en', 'ta', 'hi'];
+const LANG_LABELS = { en: 'EN', ta: 'த', hi: 'हि' };
+const LANG_NAMES = { en: 'English', ta: 'Tamil', hi: 'Hindi' };
+
+/* ════════════════════════════════════════════════════════════
+   PARTICLES
+════════════════════════════════════════════════════════════ */
+(function initParticles() {
+  const canvas = document.getElementById('particles-canvas');
+  const ctx = canvas.getContext('2d');
+  let particles = [];
+
+  function resize() {
+    canvas.width = window.innerWidth;
+    canvas.height = window.innerHeight;
+  }
+  resize();
+  window.addEventListener('resize', resize);
+
+  for (let i = 0; i < 50; i++) {
+    particles.push({
+      x: Math.random() * canvas.width,
+      y: Math.random() * canvas.height,
+      r: Math.random() * 2 + 0.5,
+      dx: (Math.random() - 0.5) * 0.4,
+      dy: (Math.random() - 0.5) * 0.4,
+      alpha: Math.random() * 0.5 + 0.1,
+      color: ['#4F46E5','#7C3AED','#F59E0B','#06B6D4'][Math.floor(Math.random()*4)]
+    });
+  }
+
+  function draw() {
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    particles.forEach(p => {
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+      ctx.fillStyle = p.color;
+      ctx.globalAlpha = p.alpha;
+      ctx.fill();
+      p.x += p.dx; p.y += p.dy;
+      if (p.x < 0 || p.x > canvas.width) p.dx *= -1;
+      if (p.y < 0 || p.y > canvas.height) p.dy *= -1;
+    });
+    ctx.globalAlpha = 1;
+    requestAnimationFrame(draw);
+  }
+  draw();
+})();
+
+/* ════════════════════════════════════════════════════════════
+   FIREBASE INIT WAIT
+════════════════════════════════════════════════════════════ */
+document.addEventListener('fcReady', () => {
+  FC = window.__FC;
+  FC.onAuthStateChanged(FC.auth, user => {
+    if (user) {
+      currentUser = user;
+      showMainApp();
+    } else {
+      showAuthScreen();
+    }
+  });
+});
+
+/* ════════════════════════════════════════════════════════════
+   AUTH
+════════════════════════════════════════════════════════════ */
+function switchAuthTab(tab) {
+  document.querySelectorAll('.auth-tab').forEach((t,i) => {
+    t.classList.toggle('active', (i === 0 && tab === 'login') || (i === 1 && tab === 'register'));
+  });
+  document.getElementById('login-form').classList.toggle('hidden', tab !== 'login');
+  document.getElementById('register-form').classList.toggle('hidden', tab !== 'register');
+}
+
+function previewRegPhoto(input) {
+  const file = input.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = e => {
+    regPhotoBase64 = e.target.result;
+    const wrap = document.getElementById('reg-photo-preview-wrap');
+    wrap.innerHTML = `<img src="${regPhotoBase64}" class="photo-preview"/><span>Tap to change</span>`;
+  };
+  reader.readAsDataURL(file);
+}
+
+async function doLogin() {
+  if (!FC) return showToast('Firebase not connected – add your config', 'error');
+  const email = document.getElementById('login-email').value.trim();
+  const pass = document.getElementById('login-password').value;
+  if (!email || !pass) return showToast('Please fill in all fields', 'error');
+  try {
+    await FC.signInWithEmailAndPassword(FC.auth, email, pass);
+    showToast('Signed in! Welcome back 🎉', 'success');
+  } catch(e) {
+    showToast(e.message, 'error');
+  }
+}
+
+async function doRegister() {
+  if (!FC) return showToast('Firebase not connected – add your config', 'error');
+  const name = document.getElementById('reg-name').value.trim();
+  const email = document.getElementById('reg-email').value.trim();
+  const pass = document.getElementById('reg-password').value;
+  const dob = document.getElementById('reg-dob').value;
+  const mobile = document.getElementById('reg-mobile').value.trim();
+  const village = document.getElementById('reg-village').value.trim();
+  const nick = document.getElementById('reg-nick').value.trim();
+  if (!name || !email || !pass) return showToast('Name, email and password are required', 'error');
+  try {
+    const cred = await FC.createUserWithEmailAndPassword(FC.auth, email, pass);
+    await FC.updateProfile(cred.user, { displayName: name });
+    const userData = { uid: cred.user.uid, name, nick, email, dob, mobile, village, photo: regPhotoBase64 || '' };
+    await FC.setDoc(FC.doc(FC.db, 'users', cred.user.uid), userData);
+    showToast('Account created! Welcome to FriendCircle 🎉', 'success');
+  } catch(e) {
+    showToast(e.message, 'error');
+  }
+}
+
+async function doGoogleLogin() {
+  if (!FC) return showToast('Firebase not connected – add your config', 'error');
+  try {
+    const result = await FC.signInWithPopup(FC.auth, FC.googleProvider);
+    const user = result.user;
+    const userRef = FC.doc(FC.db, 'users', user.uid);
+    const snap = await FC.getDoc(userRef);
+    if (!snap.exists()) {
+      await FC.setDoc(userRef, {
+        uid: user.uid, name: user.displayName || '',
+        email: user.email || '', photo: user.photoURL || '',
+        mobile: '', village: '', dob: ''
+      });
+    }
+    showToast('Signed in with Google 🎉', 'success');
+  } catch(e) {
+    showToast(e.message, 'error');
+  }
+}
+
+async function doLogout() {
+  if (!FC) return;
+  await FC.signOut(FC.auth);
+  friends = []; events = []; memories = [];
+  showToast('Signed out. See you soon!', 'info');
+}
+
+/* ════════════════════════════════════════════════════════════
+   SCREEN TRANSITIONS
+════════════════════════════════════════════════════════════ */
+function showAuthScreen() {
+  document.getElementById('auth-screen').style.display = 'flex';
+  document.getElementById('main-app').style.display = 'none';
+}
+
+async function showMainApp() {
+  document.getElementById('auth-screen').style.display = 'none';
+  document.getElementById('main-app').style.display = 'flex';
+  await loadUserProfile();
+  await loadAll();
+  setGreeting();
+  renderDashboard();
+  renderBirthdayPage();
+  renderEventsPage();
+  renderCalendar();
+  renderMemories();
+  buildNotifications();
+}
+
+/* ════════════════════════════════════════════════════════════
+   USER PROFILE
+════════════════════════════════════════════════════════════ */
+async function loadUserProfile() {
+  if (!FC || !currentUser) return;
+  try {
+    const snap = await FC.getDoc(FC.doc(FC.db, 'users', currentUser.uid));
+    const data = snap.exists() ? snap.data() : {};
+    const name = data.name || currentUser.displayName || 'Friend';
+    const photo = data.photo || currentUser.photoURL || '';
+
+    document.getElementById('greeting-name').textContent = name.split(' ')[0] + ' 👋';
+    document.getElementById('settings-name').textContent = name;
+    document.getElementById('settings-email').textContent = data.email || currentUser.email || '';
+
+    const avPh = document.getElementById('topbar-avatar-ph');
+    const avImg = document.getElementById('topbar-avatar-img');
+    const setAvPh = document.getElementById('settings-avatar-ph');
+
+    if (photo) {
+      avImg.src = photo; avImg.style.display = 'block'; avPh.style.display = 'none';
+      setAvPh.outerHTML = `<img class="profile-avatar" src="${photo}" id="settings-avatar-ph"/>`;
+    } else {
+      avPh.textContent = name[0].toUpperCase();
+      setAvPh.textContent = name[0].toUpperCase();
+    }
+  } catch(e) { console.log(e); }
+}
+
+/* ════════════════════════════════════════════════════════════
+   LOAD ALL DATA
+════════════════════════════════════════════════════════════ */
+async function loadAll() {
+  if (!FC || !currentUser) return;
+  try {
+    // Friends
+    const fSnap = await FC.getDocs(FC.collection(FC.db, 'users', currentUser.uid, 'friends'));
+    friends = fSnap.docs.map(d => ({ id: d.id, ...d.data() }));
+    // Events
+    const eSnap = await FC.getDocs(FC.collection(FC.db, 'users', currentUser.uid, 'events'));
+    events = eSnap.docs.map(d => ({ id: d.id, ...d.data() }));
+    // Memories
+    const mSnap = await FC.getDocs(FC.collection(FC.db, 'users', currentUser.uid, 'memories'));
+    memories = mSnap.docs.map(d => ({ id: d.id, ...d.data() }));
+  } catch(e) { console.log('Load error:', e); }
+}
+
+/* ════════════════════════════════════════════════════════════
+   GREETING
+════════════════════════════════════════════════════════════ */
+function setGreeting() {
+  const h = new Date().getHours();
+  const times = [
+    { label: 'Good Morning ☀️', range: [5, 12] },
+    { label: 'Good Afternoon 🌤️', range: [12, 17] },
+    { label: 'Good Evening 🌙', range: [17, 24] },
+    { label: 'Good Night 🌙', range: [0, 5] }
+  ];
+  const t = times.find(t => h >= t.range[0] && h < t.range[1]) || times[0];
+  document.getElementById('greeting-time').textContent = t.label;
+}
+
+/* ════════════════════════════════════════════════════════════
+   BIRTHDAY HELPERS
+════════════════════════════════════════════════════════════ */
+function getBirthdayThisYear(dobStr) {
+  if (!dobStr) return null;
+  const [y, m, d] = dobStr.split('-').map(Number);
+  const thisYear = new Date().getFullYear();
+  return new Date(thisYear, m - 1, d);
+}
+
+function getDaysUntilBirthday(dobStr) {
+  const bd = getBirthdayThisYear(dobStr);
+  if (!bd) return Infinity;
+  const today = new Date();
+  today.setHours(0,0,0,0);
+  let diff = Math.floor((bd - today) / 86400000);
+  if (diff < 0) diff += 365;
+  return diff;
+}
+
+function getAge(dobStr) {
+  if (!dobStr) return '?';
+  const [y] = dobStr.split('-').map(Number);
+  return new Date().getFullYear() - y;
+}
+
+function isBirthdayToday(dobStr) {
+  if (!dobStr) return false;
+  const bd = getBirthdayThisYear(dobStr);
+  const today = new Date();
+  return bd.getDate() === today.getDate() && bd.getMonth() === today.getMonth();
+}
+
+function isBirthdayThisWeek(dobStr) {
+  const days = getDaysUntilBirthday(dobStr);
+  return days > 0 && days <= 7;
+}
+
+function isBirthdayThisMonth(dobStr) {
+  if (!dobStr) return false;
+  const bd = getBirthdayThisYear(dobStr);
+  const today = new Date();
+  return bd.getMonth() === today.getMonth() && !isBirthdayToday(dobStr) && !isBirthdayThisWeek(dobStr);
+}
+
+function isBirthdayMissed(dobStr) {
+  const bd = getBirthdayThisYear(dobStr);
+  if (!bd) return false;
+  const today = new Date(); today.setHours(0,0,0,0);
+  const diff = Math.floor((bd - today) / 86400000);
+  return diff < 0 && diff > -30;
+}
+
+/* ════════════════════════════════════════════════════════════
+   AVATAR HTML HELPER
+════════════════════════════════════════════════════════════ */
+function avatarHTML(friend, size = 48, border = '2px solid var(--royal)') {
+  const style = `width:${size}px;height:${size}px;border-radius:50%;object-fit:cover;flex-shrink:0;border:${border};`;
+  if (friend.photo) {
+    return `<img src="${friend.photo}" style="${style}" alt="${friend.name}"/>`;
+  }
+  const initials = (friend.name || '?')[0].toUpperCase();
+  return `<div style="${style}background:var(--grad-primary);display:flex;align-items:center;justify-content:center;font-size:${size*0.4}px;color:#fff;font-family:var(--font-display);font-weight:700;">${initials}</div>`;
+}
+
+/* ════════════════════════════════════════════════════════════
+   DASHBOARD RENDER
+════════════════════════════════════════════════════════════ */
+function renderDashboard() {
+  const today = friends.filter(f => isBirthdayToday(f.dob));
+  const upcoming = friends.filter(f => isBirthdayThisWeek(f.dob) || isBirthdayThisMonth(f.dob));
+  const thisMonth = friends.filter(f => isBirthdayThisMonth(f.dob) || isBirthdayThisWeek(f.dob) || isBirthdayToday(f.dob));
+
+  // Animate counters
+  animateCounter('stat-friends', friends.length);
+  animateCounter('stat-today-bd', today.length);
+  animateCounter('stat-events', events.filter(e => new Date(e.date) >= new Date()).length);
+  animateCounter('stat-upcoming', thisMonth.length);
+
+  // Today's birthday banner
+  const todaySection = document.getElementById('today-bd-section');
+  const todayList = document.getElementById('today-bd-list');
+  if (today.length > 0) {
+    todaySection.classList.remove('hidden');
+    todayList.innerHTML = today.map(f => `
+      <div class="birthday-person-card">
+        ${avatarHTML(f, 48, '2px solid var(--gold)')}
+        <div class="person-info">
+          <div class="person-name">${f.name}</div>
+          <div class="person-sub">🎂 Turning ${getAge(f.dob)} today! · ${f.village || ''}</div>
+        </div>
+        <button class="wish-btn" onclick="openWishModal('${f.id}')">
+          <i class="fab fa-whatsapp"></i> Wish
+        </button>
+      </div>
+    `).join('');
+    launchConfetti();
+  } else {
+    todaySection.classList.add('hidden');
+  }
+
+  // Upcoming birthdays list
+  const upcomingEl = document.getElementById('upcoming-bd-list');
+  const sorted = friends
+    .filter(f => !isBirthdayToday(f.dob))
+    .map(f => ({ ...f, days: getDaysUntilBirthday(f.dob) }))
+    .sort((a,b) => a.days - b.days)
+    .slice(0, 5);
+
+  if (sorted.length === 0) {
+    upcomingEl.innerHTML = `<div class="empty-state"><div class="empty-icon">🎂</div><p>No upcoming birthdays</p><div class="empty-hint">Add friends to see their birthdays</div></div>`;
+  } else {
+    upcomingEl.innerHTML = sorted.map(f => {
+      const bd = getBirthdayThisYear(f.dob);
+      const d = bd.getDate(), m = bd.toLocaleString('default',{month:'short'});
+      const label = f.days === 0 ? 'Today!' : f.days === 1 ? 'Tomorrow' : `${f.days} days`;
+      return `<div class="upcoming-item">
+        <div class="upcoming-badge"><div class="day">${d}</div><div class="month">${m}</div></div>
+        ${avatarHTML(f, 42)}
+        <div class="upcoming-info">
+          <div class="upcoming-name">${f.name}</div>
+          <div class="upcoming-sub">${f.relationship || 'Friend'} · ${f.village || ''}</div>
+        </div>
+        <div class="countdown-pill">${label}</div>
+      </div>`;
+    }).join('');
+  }
+
+  renderFriendsGrid(friends);
+}
+
+function animateCounter(id, target) {
+  const el = document.getElementById(id);
+  let start = 0;
+  const step = () => {
+    start += Math.ceil((target - start) / 8) || 1;
+    el.textContent = start;
+    if (start < target) requestAnimationFrame(step);
+    else el.textContent = target;
+  };
+  step();
+}
+
+/* ════════════════════════════════════════════════════════════
+   FRIENDS
+════════════════════════════════════════════════════════════ */
+function renderFriendsGrid(list) {
+  const grid = document.getElementById('friends-grid');
+  if (!list.length) {
+    grid.innerHTML = `<div class="empty-state" style="grid-column:1/-1"><div class="empty-icon">👥</div><p>No friends added yet</p><div class="empty-hint">Tap + Add to get started</div></div>`;
+    return;
+  }
+  grid.innerHTML = list.map(f => `
+    <div class="friend-card" onclick="openEditFriendModal('${f.id}')">
+      ${f.photo
+        ? `<div class="fc-avatar"><img src="${f.photo}" alt="${f.name}"/></div>`
+        : `<div class="fc-avatar-ph">${(f.name||'?')[0].toUpperCase()}</div>`}
+      <div class="fc-name">${f.name}</div>
+      <div class="fc-village">${f.village || 'Unknown village'}</div>
+      <div class="fc-dob"><i class="fas fa-birthday-cake"></i> ${formatDOB(f.dob)}</div>
+      <div class="friend-card-actions" onclick="event.stopPropagation()">
+        <button class="fc-action-btn edit" onclick="openEditFriendModal('${f.id}')" title="Edit"><i class="fas fa-pencil-alt"></i></button>
+        <button class="fc-action-btn whatsapp" onclick="sendQuickWish('${f.id}')" title="Wish on WhatsApp"><i class="fab fa-whatsapp"></i></button>
+        <button class="fc-action-btn delete" onclick="deleteFriend('${f.id}')" title="Delete"><i class="fas fa-trash"></i></button>
+      </div>
+    </div>
+  `).join('');
+}
+
+function formatDOB(dob) {
+  if (!dob) return '–';
+  const [y,m,d] = dob.split('-');
+  const months = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+  return `${d} ${months[parseInt(m)-1]} ${y}`;
+}
+
+function searchFriends(q) {
+  const filtered = q
+    ? friends.filter(f =>
+        f.name?.toLowerCase().includes(q.toLowerCase()) ||
+        f.village?.toLowerCase().includes(q.toLowerCase()) ||
+        f.nick?.toLowerCase().includes(q.toLowerCase()))
+    : friends;
+  renderFriendsGrid(filtered);
+}
+
+/* ─── ADD / EDIT FRIEND MODAL ─── */
+function openAddFriendModal() {
+  friendPhotoBase64 = null;
+  resetFriendForm();
+  document.getElementById('modal-friend-title').textContent = 'Add Friend';
+  document.getElementById('friend-edit-id').value = '';
+  document.getElementById('save-friend-btn').innerHTML = '<i class="fas fa-save"></i> Save Friend';
+  resetFriendPhotoArea();
+  openModal('modal-friend');
+}
+
+function openEditFriendModal(id) {
+  const f = friends.find(x => x.id === id);
+  if (!f) return;
+  friendPhotoBase64 = f.photo || null;
+  document.getElementById('modal-friend-title').textContent = 'Edit Friend';
+  document.getElementById('friend-edit-id').value = id;
+  document.getElementById('friend-name').value = f.name || '';
+  document.getElementById('friend-nick').value = f.nick || '';
+  document.getElementById('friend-dob').value = f.dob || '';
+  document.getElementById('friend-relationship').value = f.relationship || 'Friend';
+  document.getElementById('friend-phone').value = f.phone || '';
+  document.getElementById('friend-whatsapp').value = f.whatsapp || '';
+  document.getElementById('friend-email').value = f.email || '';
+  document.getElementById('friend-village').value = f.village || '';
+  document.getElementById('save-friend-btn').innerHTML = '<i class="fas fa-save"></i> Update Friend';
+
+  // Show existing photo
+  if (f.photo) {
+    document.getElementById('friend-photo-preview-wrap').innerHTML =
+      `<img src="${f.photo}" class="photo-preview"/><span>Tap to change photo</span>`;
+  } else {
+    resetFriendPhotoArea();
+  }
+  openModal('modal-friend');
+}
+
+function resetFriendPhotoArea() {
+  document.getElementById('friend-photo-preview-wrap').innerHTML =
+    `<i class="fas fa-camera"></i><span>Upload Friend's Photo (from device)</span>`;
+}
+
+function resetFriendForm() {
+  ['friend-name','friend-nick','friend-dob','friend-phone','friend-whatsapp','friend-email','friend-village']
+    .forEach(id => document.getElementById(id).value = '');
+  document.getElementById('friend-relationship').value = 'Friend';
+}
+
+function previewFriendPhoto(input) {
+  const file = input.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = e => {
+    friendPhotoBase64 = e.target.result;
+    document.getElementById('friend-photo-preview-wrap').innerHTML =
+      `<img src="${friendPhotoBase64}" class="photo-preview"/><span>Tap to change</span>`;
+  };
+  reader.readAsDataURL(file);
+}
+
+async function saveFriend() {
+  if (!FC || !currentUser) return showToast('Not connected', 'error');
+  const name = document.getElementById('friend-name').value.trim();
+  const dob = document.getElementById('friend-dob').value;
+  if (!name) return showToast('Name is required', 'error');
+  if (!dob) return showToast('Date of birth is required', 'error');
+
+  const data = {
+    name, nick: document.getElementById('friend-nick').value.trim(),
+    dob, relationship: document.getElementById('friend-relationship').value,
+    phone: document.getElementById('friend-phone').value.trim(),
+    whatsapp: document.getElementById('friend-whatsapp').value.trim(),
+    email: document.getElementById('friend-email').value.trim(),
+    village: document.getElementById('friend-village').value.trim(),
+    photo: friendPhotoBase64 || '',
+    updatedAt: new Date().toISOString()
+  };
+
+  try {
+    const editId = document.getElementById('friend-edit-id').value;
+    const colRef = FC.collection(FC.db, 'users', currentUser.uid, 'friends');
+    if (editId) {
+      await FC.updateDoc(FC.doc(FC.db, 'users', currentUser.uid, 'friends', editId), data);
+      const idx = friends.findIndex(f => f.id === editId);
+      if (idx > -1) friends[idx] = { id: editId, ...data };
+      showToast('Friend updated! ✅', 'success');
+    } else {
+      data.createdAt = new Date().toISOString();
+      const ref = await FC.addDoc(colRef, data);
+      friends.push({ id: ref.id, ...data });
+      showToast('Friend added! 🎉', 'success');
+    }
+    closeModal('modal-friend');
+    renderDashboard();
+    renderBirthdayPage();
+    renderCalendar();
+    buildNotifications();
+  } catch(e) {
+    showToast(e.message, 'error');
+  }
+}
+
+async function deleteFriend(id) {
+  if (!FC || !currentUser) return;
+  if (!confirm('Remove this friend?')) return;
+  try {
+    await FC.deleteDoc(FC.doc(FC.db, 'users', currentUser.uid, 'friends', id));
+    friends = friends.filter(f => f.id !== id);
+    renderDashboard();
+    renderBirthdayPage();
+    renderCalendar();
+    buildNotifications();
+    showToast('Friend removed', 'info');
+  } catch(e) {
+    showToast(e.message, 'error');
+  }
+}
+
+/* ════════════════════════════════════════════════════════════
+   BIRTHDAY PAGE
+════════════════════════════════════════════════════════════ */
+function renderBirthdayPage() {
+  const today = friends.filter(f => isBirthdayToday(f.dob));
+  const week = friends.filter(f => isBirthdayThisWeek(f.dob));
+  const month = friends.filter(f => isBirthdayThisMonth(f.dob));
+  const missed = friends.filter(f => isBirthdayMissed(f.dob));
+
+  renderBDSection('bd-today-list', today, 'Today');
+  renderBDSection('bd-week-list', week, 'This Week');
+  renderBDSection('bd-month-list', month, 'This Month');
+  renderBDSection('bd-missed-list', missed, 'Missed');
+}
+
+function renderBDSection(elId, list, label) {
+  const el = document.getElementById(elId);
+  if (!list.length) {
+    el.innerHTML = `<div class="empty-state"><div class="empty-icon">🎂</div><p>No birthdays ${label.toLowerCase()}</p></div>`;
+    return;
+  }
+  el.innerHTML = list.map(f => {
+    const days = getDaysUntilBirthday(f.dob);
+    const dayLabel = days === 0 ? '🎉 Today!' : days === 1 ? 'Tomorrow' : `In ${days} days`;
+    return `<div class="bd-card ${days === 0 ? 'today' : ''}">
+      ${avatarHTML(f, 52, days === 0 ? '2px solid var(--gold)' : '2px solid var(--royal)')}
+      <div class="bd-info">
+        <div class="bd-name">${f.name} ${days === 0 ? '🎂' : ''}</div>
+        <div class="bd-age">Turning ${getAge(f.dob)} · ${f.relationship || 'Friend'}</div>
+        <div class="bd-date"><i class="fas fa-birthday-cake"></i> ${formatDOB(f.dob)}</div>
+      </div>
+      <div class="bd-actions">
+        <div class="countdown-pill">${dayLabel}</div>
+        <button class="fc-action-btn whatsapp" onclick="openWishModal('${f.id}')" style="margin-left:6px" title="Send Wish">
+          <i class="fab fa-whatsapp"></i>
+        </button>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+/* ════════════════════════════════════════════════════════════
+   WISH GENERATOR
+════════════════════════════════════════════════════════════ */
+const WISHES = {
+  en: {
+    Friendly: n => `Happy Birthday, ${n}! 🎂🎉 Wishing you a wonderful day filled with joy, laughter, and lots of love. May this special day bring you all the happiness you deserve. Celebrate and enjoy! 🥳`,
+    Funny: n => `Happy Birthday ${n}! 🎉 Don't worry about getting older – you're still the same age inside as always! 😂 May your day be as brilliant as your smile and as epic as your stories. Cheers! 🍰`,
+    Emotional: n => `Dear ${n}, on this beautiful day, I want you to know how truly special you are. 🥹 Every moment we've shared is a treasure. Wishing you happiness, good health, and all the love in the world. Happy Birthday! 💖`,
+    Motivational: n => `Happy Birthday ${n}! 🌟 Another year, another chance to be even more amazing than you already are. Keep dreaming big, working hard, and shining bright! The world is better because of you. 💪🎂`,
+    'Village Style': n => `Ayya/Amma ${n} avargale! 🙏 Ungal pirantha naal nalvazthukal! Neenga nalla irukkanum, ungal veettu aalu yellarum sukama irukkanum. Kadavul ungalai kavannumnu ketkiren! 🎂🌾`,
+    'Short & Sweet': n => `Happy Birthday ${n}! 🎂 Wishing you an amazing day. You're awesome! 🎉`
+  },
+  ta: {
+    Friendly: n => `இனிய பிறந்தநாள் வாழ்த்துக்கள் ${n}! 🎂🎉 உங்கள் இந்த சிறப்பான நாளில் மகிழ்ச்சியும் நலமும் நிறைந்திருக்கட்டும். நீண்ட ஆயுளும் செல்வமும் பெறுவீராக!`,
+    Funny: n => `${n}க்கு பிறந்தநாள் வாழ்த்துகள்! 😂🎉 வயசு கூடினாலும் குழந்தை மனசு இருக்கு தானே? 😄 வாழ்க்கை மேலும் சுவாரஸ்யமாக இருக்கட்டும்!`,
+    Emotional: n => `அன்பான ${n}, உங்கள் பிறந்தநாளில் இதயப்பூர்வமான வாழ்த்துகள்! 🥹💖 நம்முடைய நட்பு என்றும் நிலைத்திருக்கட்டும். கடவுள் உங்களை எப்போதும் காக்கட்டும்!`,
+    Motivational: n => `${n}க்கு பிறந்தநாள் வாழ்த்துகள்! 💪🌟 இந்த புதிய ஆண்டில் புதிய சாதனைகள் படைப்பீர்! உங்கள் கனவுகள் எல்லாம் நிறைவேறட்டும்!`,
+    'Village Style': n => `${n} ஐயா/அம்மா, உங்களுக்கு இனிய பிறந்தநாள் வாழ்த்துகள்! 🙏🎂 ஊர் மக்கள் அனைவரும் உங்களை நேசிக்கிறோம். நீண்டாயுளுடன் வாழுங்கள்!`,
+    'Short & Sweet': n => `${n}க்கு பிறந்தநாள் வாழ்த்துகள்! 🎂🎉`
+  },
+  hi: {
+    Friendly: n => `${n} को जन्मदिन की हार्दिक शुभकामनाएं! 🎂🎉 आपका यह दिन खुशियों से भरा रहे। ईश्वर आपको स्वास्थ्य, सुख और समृद्धि दे। जन्मदिन मुबारक हो!`,
+    Funny: n => `${n} यार, जन्मदिन मुबारक! 😂🎉 उम्र बढ़ती है पर तुम्हारी शरारतें कम नहीं होतीं! हमेशा ऐसे ही खुश रहो और हँसाते रहो! 🎂`,
+    Emotional: n => `प्रिय ${n}, इस खास दिन पर दिल से शुभकामनाएं! 🥹💖 हमारी दोस्ती हमेशा बनी रहे। भगवान आपको हमेशा खुश और स्वस्थ रखें! जन्मदिन मुबारक!`,
+    Motivational: n => `${n} को जन्मदिन मुबारक! 💪🌟 हर साल के साथ आप और भी महान बनते जाते हो। अपने सपनों को पूरा करो और जीवन में ऊंचाइयां छुओ!`,
+    'Village Style': n => `${n} भाई/बहन को जन्मदिन की बहुत-बहुत बधाई! 🙏🎂 हमारे गाँव की ओर से ढेर सारा प्यार और आशीर्वाद। भगवान आपकी रक्षा करें!`,
+    'Short & Sweet': n => `${n} को जन्मदिन मुबारक! 🎂🎉`
+  }
+};
+
+function openWishModal(friendId) {
+  currentWishFriend = friends.find(f => f.id === friendId);
+  if (!currentWishFriend) return;
+  document.getElementById('wish-for-name').textContent = `For: ${currentWishFriend.name} 🎂`;
+  document.getElementById('wish-text-box').textContent = 'Tap Generate to create a wish!';
+  // reset tabs
+  document.querySelectorAll('.lang-tab').forEach((t,i) => t.classList.toggle('active', i === 0));
+  document.querySelectorAll('.wish-cat-btn').forEach((b,i) => b.classList.toggle('active', i === 0));
+  currentWishLang = 'en'; currentWishCat = 'Friendly';
+  openModal('modal-wish');
+}
+
+function setWishLang(lang, el) {
+  currentWishLang = lang;
+  document.querySelectorAll('.lang-tab').forEach(t => t.classList.remove('active'));
+  el.classList.add('active');
+}
+function setWishCat(cat, el) {
+  currentWishCat = cat;
+  document.querySelectorAll('.wish-cat-btn').forEach(b => b.classList.remove('active'));
+  el.classList.add('active');
+}
+
+function generateWish() {
+  if (!currentWishFriend) return;
+  const name = currentWishFriend.name;
+  const langWishes = WISHES[currentWishLang] || WISHES.en;
+  const wishFn = langWishes[currentWishCat] || langWishes['Friendly'];
+  const wish = wishFn(name);
+  document.getElementById('wish-text-box').textContent = wish;
+}
+
+function copyWish() {
+  const text = document.getElementById('wish-text-box').textContent;
+  navigator.clipboard.writeText(text).then(() => showToast('Wish copied! 📋', 'success'));
+}
+
+function sendWishWhatsApp() {
+  if (!currentWishFriend) return;
+  const wish = document.getElementById('wish-text-box').textContent;
+  if (wish === 'Tap Generate to create a wish!') return showToast('Generate a wish first', 'error');
+  const phone = (currentWishFriend.whatsapp || currentWishFriend.phone || '').replace(/\D/g,'');
+  const url = phone
+    ? `https://wa.me/${phone}?text=${encodeURIComponent(wish)}`
+    : `https://wa.me/?text=${encodeURIComponent(wish)}`;
+  window.open(url, '_blank');
+}
+
+function sendQuickWish(id) {
+  const f = friends.find(x => x.id === id);
+  if (!f) return;
+  const wish = `Happy Birthday ${f.name}! 🎂🎉 Wishing you a wonderful day filled with joy and happiness. From your friend.`;
+  const phone = (f.whatsapp || f.phone || '').replace(/\D/g,'');
+  const url = phone
+    ? `https://wa.me/${phone}?text=${encodeURIComponent(wish)}`
+    : `https://wa.me/?text=${encodeURIComponent(wish)}`;
+  window.open(url, '_blank');
+}
+
+/* ════════════════════════════════════════════════════════════
+   EVENTS
+════════════════════════════════════════════════════════════ */
+function openAddEventModal() {
+  document.getElementById('event-name').value = '';
+  document.getElementById('event-date').value = '';
+  document.getElementById('event-time').value = '';
+  document.getElementById('event-location').value = '';
+  document.getElementById('event-notes').value = '';
+  openModal('modal-event');
+}
+
+async function saveEvent() {
+  if (!FC || !currentUser) return showToast('Not connected', 'error');
+  const name = document.getElementById('event-name').value.trim();
+  const date = document.getElementById('event-date').value;
+  if (!name) return showToast('Event name is required', 'error');
+  if (!date) return showToast('Date is required', 'error');
+
+  const data = {
+    name, type: document.getElementById('event-type').value,
+    date, time: document.getElementById('event-time').value,
+    location: document.getElementById('event-location').value.trim(),
+    notes: document.getElementById('event-notes').value.trim(),
+    createdAt: new Date().toISOString()
+  };
+
+  try {
+    const ref = await FC.addDoc(FC.collection(FC.db, 'users', currentUser.uid, 'events'), data);
+    events.push({ id: ref.id, ...data });
+    closeModal('modal-event');
+    renderEventsPage();
+    renderCalendar();
+    renderDashboard();
+    buildNotifications();
+    showToast('Event saved! 🗓️', 'success');
+  } catch(e) {
+    showToast(e.message, 'error');
+  }
+}
+
+function renderEventsPage() {
+  const el = document.getElementById('events-list');
+  const sorted = [...events].sort((a,b) => new Date(a.date) - new Date(b.date));
+  if (!sorted.length) {
+    el.innerHTML = `<div class="empty-state"><div class="empty-icon">🎉</div><p>No events yet</p><div class="empty-hint">Add upcoming events to get reminders</div></div>`;
+    return;
+  }
+  el.innerHTML = sorted.map(ev => {
+    const d = new Date(ev.date);
+    const day = d.getDate();
+    const mon = d.toLocaleString('default',{month:'short'});
+    return `<div class="event-card">
+      <div class="event-date-badge">
+        <div class="e-day">${day}</div>
+        <div class="e-mon">${mon}</div>
+      </div>
+      <div class="event-info">
+        <div class="event-name">${ev.name}</div>
+        <div class="event-meta">${ev.time ? ev.time + ' · ' : ''}${daysFromNow(ev.date)}</div>
+        ${ev.location ? `<div class="event-location"><i class="fas fa-map-marker-alt"></i> ${ev.location}</div>` : ''}
+        <div class="event-type-badge">${ev.type || 'Event'}</div>
+      </div>
+      <div class="event-delete" onclick="deleteEvent('${ev.id}')"><i class="fas fa-trash"></i></div>
+    </div>`;
+  }).join('');
+}
+
+function daysFromNow(dateStr) {
+  const d = new Date(dateStr);
+  const today = new Date(); today.setHours(0,0,0,0);
+  const diff = Math.floor((d - today) / 86400000);
+  if (diff === 0) return 'Today!';
+  if (diff === 1) return 'Tomorrow';
+  if (diff < 0) return `${Math.abs(diff)} days ago`;
+  return `In ${diff} days`;
+}
+
+async function deleteEvent(id) {
+  if (!FC || !currentUser) return;
+  if (!confirm('Delete this event?')) return;
+  try {
+    await FC.deleteDoc(FC.doc(FC.db, 'users', currentUser.uid, 'events', id));
+    events = events.filter(e => e.id !== id);
+    renderEventsPage();
+    renderCalendar();
+    renderDashboard();
+    showToast('Event deleted', 'info');
+  } catch(e) { showToast(e.message, 'error'); }
+}
+
+/* ════════════════════════════════════════════════════════════
+   CALENDAR
+════════════════════════════════════════════════════════════ */
+function renderCalendar() {
+  const y = calendarDate.getFullYear();
+  const m = calendarDate.getMonth();
+  document.getElementById('cal-month-label').textContent =
+    new Date(y, m, 1).toLocaleString('default', { month: 'long', year: 'numeric' });
+
+  const grid = document.getElementById('calendar-grid');
+  const days = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
+  let html = days.map(d => `<div class="cal-day-header">${d}</div>`).join('');
+
+  const firstDay = new Date(y, m, 1).getDay();
+  const daysInMonth = new Date(y, m+1, 0).getDate();
+  const today = new Date();
+
+  // Mark dates
+  const bdDates = new Set(friends.filter(f => {
+    const bd = getBirthdayThisYear(f.dob);
+    return bd && bd.getMonth() === m;
+  }).map(f => getBirthdayThisYear(f.dob).getDate()));
+
+  const evDates = new Set(events.filter(ev => {
+    const d = new Date(ev.date);
+    return d.getMonth() === m && d.getFullYear() === y;
+  }).map(ev => new Date(ev.date).getDate()));
+
+  // Prev month padding
+  const daysInPrev = new Date(y, m, 0).getDate();
+  for (let i = firstDay - 1; i >= 0; i--) {
+    html += `<div class="cal-day other-month">${daysInPrev - i}</div>`;
+  }
+
+  for (let d = 1; d <= daysInMonth; d++) {
+    const isToday = d === today.getDate() && m === today.getMonth() && y === today.getFullYear();
+    const hasBD = bdDates.has(d);
+    const hasEv = evDates.has(d);
+    html += `<div class="cal-day ${isToday ? 'today' : ''}" onclick="showCalDayDetail(${d})">
+      ${d}
+      ${hasBD ? '<div class="cal-dot birthday"></div>' : ''}
+      ${hasEv && !hasBD ? '<div class="cal-dot event"></div>' : ''}
+    </div>`;
+  }
+
+  // Next month padding
+  const totalCells = firstDay + daysInMonth;
+  const remaining = totalCells % 7 === 0 ? 0 : 7 - (totalCells % 7);
+  for (let d = 1; d <= remaining; d++) {
+    html += `<div class="cal-day other-month">${d}</div>`;
+  }
+
+  grid.innerHTML = html;
+  document.getElementById('cal-events-detail').innerHTML = '';
+}
+
+function showCalDayDetail(day) {
+  const m = calendarDate.getMonth(), y = calendarDate.getFullYear();
+  const el = document.getElementById('cal-events-detail');
+  const items = [];
+
+  friends.filter(f => {
+    const bd = getBirthdayThisYear(f.dob);
+    return bd && bd.getDate() === day && bd.getMonth() === m;
+  }).forEach(f => items.push(`<div class="upcoming-item">
+    ${avatarHTML(f, 40)}
+    <div class="upcoming-info">
+      <div class="upcoming-name">${f.name} 🎂</div>
+      <div class="upcoming-sub">Turning ${getAge(f.dob)}</div>
+    </div>
+    <button class="fc-action-btn whatsapp" onclick="openWishModal('${f.id}')"><i class="fab fa-whatsapp"></i></button>
+  </div>`));
+
+  events.filter(ev => {
+    const d = new Date(ev.date);
+    return d.getDate() === day && d.getMonth() === m && d.getFullYear() === y;
+  }).forEach(ev => items.push(`<div class="upcoming-item">
+    <div class="upcoming-badge" style="background:rgba(6,182,212,0.12);color:var(--teal)">
+      <i class="fas fa-calendar-alt" style="font-size:18px"></i>
+    </div>
+    <div class="upcoming-info">
+      <div class="upcoming-name">${ev.name}</div>
+      <div class="upcoming-sub">${ev.type} ${ev.location ? '· ' + ev.location : ''}</div>
+    </div>
+  </div>`));
+
+  if (!items.length) {
+    el.innerHTML = `<div class="empty-state" style="padding:20px"><p>Nothing scheduled for ${day}</p></div>`;
+  } else {
+    el.innerHTML = `<div class="section-title" style="margin-bottom:12px">Events on ${day}</div>` + items.join('');
+  }
+}
+
+function changeMonth(dir) {
+  calendarDate.setMonth(calendarDate.getMonth() + dir);
+  renderCalendar();
+}
+
+/* ════════════════════════════════════════════════════════════
+   MEMORIES
+════════════════════════════════════════════════════════════ */
+function openAddMemoryModal() {
+  memoryPhotoBase64 = null;
+  document.getElementById('memory-title').value = '';
+  document.getElementById('memory-date').value = '';
+  document.getElementById('memory-desc').value = '';
+  document.getElementById('memory-photo-preview-wrap').innerHTML =
+    `<i class="fas fa-image"></i><span>Upload Photo (from device)</span>`;
+  openModal('modal-memory');
+}
+
+function previewMemoryPhoto(input) {
+  const file = input.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = e => {
+    memoryPhotoBase64 = e.target.result;
+    document.getElementById('memory-photo-preview-wrap').innerHTML =
+      `<img src="${memoryPhotoBase64}" class="photo-preview"/><span>Tap to change</span>`;
+  };
+  reader.readAsDataURL(file);
+}
+
+async function saveMemory() {
+  if (!FC || !currentUser) return showToast('Not connected', 'error');
+  const title = document.getElementById('memory-title').value.trim();
+  if (!title) return showToast('Title is required', 'error');
+  const data = {
+    title, date: document.getElementById('memory-date').value,
+    description: document.getElementById('memory-desc').value.trim(),
+    photo: memoryPhotoBase64 || '',
+    createdAt: new Date().toISOString()
+  };
+  try {
+    const ref = await FC.addDoc(FC.collection(FC.db, 'users', currentUser.uid, 'memories'), data);
+    memories.push({ id: ref.id, ...data });
+    closeModal('modal-memory');
+    renderMemories();
+    showToast('Memory saved! 📸', 'success');
+  } catch(e) { showToast(e.message, 'error'); }
+}
+
+function renderMemories() {
+  const grid = document.getElementById('memories-grid');
+  if (!memories.length) {
+    grid.innerHTML = `<div class="empty-state" style="grid-column:1/-1"><div class="empty-icon">📸</div><p>No memories yet</p><div class="empty-hint">Capture and store your special moments</div></div>`;
+    return;
+  }
+  const sorted = [...memories].sort((a,b) => new Date(b.createdAt) - new Date(a.createdAt));
+  grid.innerHTML = sorted.map(m => `
+    <div class="memory-card">
+      ${m.photo
+        ? `<img class="memory-img" src="${m.photo}" alt="${m.title}"/>`
+        : `<div class="memory-img-ph"><i class="fas fa-image"></i></div>`}
+      <div class="memory-info">
+        <div class="memory-title">${m.title}</div>
+        <div class="memory-date">${m.date || new Date(m.createdAt).toLocaleDateString()}</div>
+      </div>
+    </div>
+  `).join('');
+}
+
+/* ════════════════════════════════════════════════════════════
+   NOTIFICATIONS
+════════════════════════════════════════════════════════════ */
+function buildNotifications() {
+  notifications = [];
+  const todayBDs = friends.filter(f => isBirthdayToday(f.dob));
+  const tomorrowBDs = friends.filter(f => getDaysUntilBirthday(f.dob) === 1);
+  const weekBDs = friends.filter(f => { const d = getDaysUntilBirthday(f.dob); return d > 1 && d <= 7; });
+
+  todayBDs.forEach(f => notifications.push({ text: `🎂 Today is ${f.name}'s birthday! Send wishes!`, time: 'Now', type: 'birthday' }));
+  tomorrowBDs.forEach(f => notifications.push({ text: `⏰ ${f.name}'s birthday is tomorrow!`, time: '1 day', type: 'reminder' }));
+  weekBDs.forEach(f => notifications.push({ text: `📅 ${f.name}'s birthday in ${getDaysUntilBirthday(f.dob)} days`, time: `${getDaysUntilBirthday(f.dob)} days`, type: 'upcoming' }));
+
+  const count = notifications.length;
+  const badge = document.getElementById('notif-badge');
+  badge.textContent = count;
+  badge.style.display = count > 0 ? 'flex' : 'none';
+
+  const list = document.getElementById('notif-list');
+  if (!notifications.length) {
+    list.innerHTML = '<div class="notif-empty">All caught up! 🎉</div>';
+  } else {
+    list.innerHTML = notifications.map(n => `
+      <div class="notif-item">
+        <div class="notif-dot"></div>
+        <div>
+          <div class="notif-text">${n.text}</div>
+          <div class="notif-time">${n.time}</div>
+        </div>
+      </div>
+    `).join('');
+  }
+}
+
+function toggleNotifPanel() {
+  const panel = document.getElementById('notif-panel');
+  notifPanelOpen = !notifPanelOpen;
+  panel.classList.toggle('hidden', !notifPanelOpen);
+}
+
+function clearNotifs() {
+  notifications = [];
+  document.getElementById('notif-list').innerHTML = '<div class="notif-empty">All caught up! 🎉</div>';
+  document.getElementById('notif-badge').style.display = 'none';
+  toggleNotifPanel();
+}
+
+document.addEventListener('click', e => {
+  if (notifPanelOpen && !document.getElementById('notif-panel').contains(e.target) &&
+      !e.target.closest('.icon-btn')) {
+    notifPanelOpen = false;
+    document.getElementById('notif-panel').classList.add('hidden');
+  }
+});
+
+/* ════════════════════════════════════════════════════════════
+   NAVIGATION
+════════════════════════════════════════════════════════════ */
+function navigateTo(page) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+
+  const pageEl = document.getElementById(`page-${page}`);
+  const navEl = document.getElementById(`nav-${page}`);
+  if (pageEl) pageEl.classList.add('active');
+  if (navEl) navEl.classList.add('active');
+
+  // FAB context
+  const fab = document.getElementById('fab-btn');
+  if (['friends','events','memories'].includes(page)) {
+    fab.classList.remove('hidden');
+  } else {
+    fab.classList.add('hidden');
+  }
+
+  // Close notif panel
+  if (notifPanelOpen) toggleNotifPanel();
+
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+function fabAction() {
+  const active = document.querySelector('.page.active');
+  if (!active) return;
+  if (active.id === 'page-friends') openAddFriendModal();
+  else if (active.id === 'page-events') openAddEventModal();
+  else if (active.id === 'page-memories') openAddMemoryModal();
+}
+
+/* ════════════════════════════════════════════════════════════
+   MODALS
+════════════════════════════════════════════════════════════ */
+function openModal(id) {
+  document.getElementById(id).classList.remove('hidden');
+  document.body.style.overflow = 'hidden';
+}
+function closeModal(id) {
+  document.getElementById(id).classList.add('hidden');
+  document.body.style.overflow = '';
+}
+
+// Close modal on overlay click
+document.querySelectorAll('.modal-overlay').forEach(overlay => {
+  overlay.addEventListener('click', e => {
+    if (e.target === overlay) closeModal(overlay.id);
+  });
+});
+
+/* ════════════════════════════════════════════════════════════
+   SETTINGS
+════════════════════════════════════════════════════════════ */
+function openEditProfileModal() {
+  showToast('Profile editing coming soon!', 'info');
+}
+
+/* ════════════════════════════════════════════════════════════
+   THEME
+════════════════════════════════════════════════════════════ */
+function toggleTheme() {
+  const html = document.documentElement;
+  const isDark = html.getAttribute('data-theme') === 'dark';
+  html.setAttribute('data-theme', isDark ? 'light' : 'dark');
+  document.getElementById('theme-icon').className = isDark ? 'fas fa-sun' : 'fas fa-moon';
+  const toggle = document.getElementById('theme-toggle');
+  toggle.classList.toggle('on', !isDark);
+  localStorage.setItem('fc-theme', isDark ? 'light' : 'dark');
+}
+
+// Restore theme
+const savedTheme = localStorage.getItem('fc-theme') || 'dark';
+document.documentElement.setAttribute('data-theme', savedTheme);
+if (savedTheme === 'light') {
+  document.getElementById('theme-icon').className = 'fas fa-sun';
+  document.getElementById('theme-toggle')?.classList.remove('on');
+}
+
+/* ════════════════════════════════════════════════════════════
+   LANGUAGE
+════════════════════════════════════════════════════════════ */
+function cycleLang() {
+  const idx = LANGS.indexOf(currentLang);
+  currentLang = LANGS[(idx + 1) % LANGS.length];
+  document.getElementById('lang-btn').textContent = LANG_LABELS[currentLang];
+  document.getElementById('settings-lang-btn').textContent = LANG_LABELS[currentLang];
+  document.getElementById('settings-lang-label').textContent = LANG_NAMES[currentLang];
+  showToast(`Language: ${LANG_NAMES[currentLang]}`, 'info');
+}
+
+/* ════════════════════════════════════════════════════════════
+   TOAST
+════════════════════════════════════════════════════════════ */
+function showToast(msg, type = 'info') {
+  const container = document.getElementById('toast-container');
+  const toast = document.createElement('div');
+  toast.className = `toast ${type}`;
+  const icons = { success: 'fas fa-check-circle', error: 'fas fa-times-circle', info: 'fas fa-info-circle' };
+  toast.innerHTML = `<i class="${icons[type] || icons.info}"></i>${msg}`;
+  container.appendChild(toast);
+  setTimeout(() => { toast.style.opacity = '0'; toast.style.transform = 'scale(0.9)'; toast.style.transition = 'all 0.3s'; setTimeout(() => toast.remove(), 300); }, 3200);
+}
+
+/* ════════════════════════════════════════════════════════════
+   CONFETTI
+════════════════════════════════════════════════════════════ */
+function launchConfetti() {
+  const colors = ['#4F46E5','#7C3AED','#F59E0B','#EC4899','#06B6D4','#10B981'];
+  for (let i = 0; i < 60; i++) {
+    const el = document.createElement('div');
+    el.className = 'confetti-piece';
+    el.style.cssText = `
+      left:${Math.random() * 100}vw;
+      background:${colors[Math.floor(Math.random()*colors.length)]};
+      width:${Math.random()*8+4}px;
+      height:${Math.random()*8+4}px;
+      border-radius:${Math.random() > 0.5 ? '50%' : '2px'};
+      animation-delay:${Math.random()*2}s;
+      animation-duration:${2+Math.random()*2}s;
+    `;
+    document.body.appendChild(el);
+    setTimeout(() => el.remove(), 5000);
+  }
+}
+
+/* ════════════════════════════════════════════════════════════
+   OFFLINE FALLBACK (no Firebase config)
+════════════════════════════════════════════════════════════ */
+// If Firebase isn't initialized within 3s, show a friendly message
+setTimeout(() => {
+  if (!window.__FCReady) {
+    document.getElementById('auth-screen').innerHTML = `
+      <div class="auth-card" style="text-align:center">
+        <div class="logo-icon" style="margin:0 auto 20px;display:flex;width:72px;height:72px"><i class="fas fa-user-friends" style="margin:auto"></i></div>
+        <h2 style="font-family:var(--font-display);font-size:22px;margin-bottom:12px">Setup Required</h2>
+        <p style="color:var(--text-muted);font-size:14px;line-height:1.7">
+          To use FriendCircle, open this file in a code editor and paste your 
+          <strong>Firebase project config</strong> into the <code style="background:var(--surface);padding:2px 6px;border-radius:4px">firebaseConfig</code> 
+          object at the top of the &lt;script type="module"&gt; block.
+        </p>
+        <div style="margin-top:20px;padding:14px;background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-sm);font-size:12px;text-align:left;color:var(--text-muted);font-family:monospace;line-height:1.8">
+          1. Go to console.firebase.google.com<br>
+          2. Create a project → Add Web App<br>
+          3. Copy the firebaseConfig object<br>
+          4. Paste it in this file (marked section)<br>
+          5. Enable Auth + Firestore in Firebase
+        </div>
+        <p style="color:var(--text-faint);font-size:12px;margin-top:16px">
+          All friend data, photos, and events are stored securely in your Firebase database.
+        </p>
+      </div>`;
+  }
+}, 3000);
+</script>
+</body>
+</html>
